@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QyranEye — QyranLabs</title>
+<meta name="description" content="QyranEye: ИИ находит на видео с дрона людей, которые упали и не встают. Работает локально, лица не распознаёт.">
+<link rel="icon" href="assets/qyranlabs_icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#080B12',      // фон
+          panel: '#0E131D',    // карточки
+          line: '#1E2633',     // линии сетки и рамки
+          mute: '#8B95A7',     // второстепенный текст
+          gold: '#F2B134',     // акцент QyranLabs
+        },
+        fontFamily: {
+          serif: ['"Source Serif 4"', 'Georgia', 'serif'],
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { background: #080B12; }
+  /* тонкая сетка на фоне, как у чертежа */
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(30,38,51,.55) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(30,38,51,.55) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  svg .w  { fill: none; stroke: #6B7689; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+  svg .wb { fill: #080B12; stroke: #6B7689; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+  svg .nf { fill: #080B12; stroke: none; }
+  svg .g  { stroke: #F2B134 !important; }
+  svg .gf { fill: rgba(242,177,52,.12) !important; stroke: #F2B134 !important; }
+  svg .lbl { font: 500 11px "JetBrains Mono", monospace; fill: #AEB7C6; letter-spacing: .08em; }
+  svg .lbl-g { fill: #F2B134; }
+  .spin { stroke-dasharray: 6 9; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { stroke-dashoffset: -30; } }
+  .layer { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  .plate { transition: transform .55s cubic-bezier(.2,.7,.2,1); }
+  .plate * { transition: stroke .3s, fill .3s; }
+  .tag-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; background: #F2B134; margin-right: 10px; vertical-align: 1px; }
+  /* разобранный дрон: наведение */
+  #drone image, #drone text, #drone polyline { pointer-events: none; }
+  #drone .hit { fill: transparent; stroke: transparent; cursor: pointer; pointer-events: all; }
+  #drone .hit-line { stroke-width: 16; stroke-linecap: round; }
+  #drone .part { transition: opacity .35s ease; }
+  #drone .part .w, #drone .part .wb, #drone .part .hit, #drone .part .lbl { transition: stroke .3s ease, fill .3s ease; }
+  #drone.hovering .part:not(.on):not([data-key=body]):not([data-key=arms]):not([data-key=motors]) { opacity: .35; }
+  #drone .part.on .w, #drone .part.on .wb { stroke: #F2B134; }
+  #drone .part.on .wb { fill: rgba(242,177,52,.10); }
+  #drone .part.on .hit:not(.hit-line) { stroke: #F2B134; stroke-dasharray: 3 4; fill: rgba(242,177,52,.07); }
+  #drone .part.on .hit-line { stroke: rgba(242,177,52,.35); }
+  #drone .part.on .lbl { fill: #F2B134; }
+  /* ---- главный экран в стиле «свечение + карточки» ---- */
+  .hero { background: #060607; min-height: 100vh; }
+  .glow { position: absolute; left: 50%; top: 18%; width: 1100px; height: 900px; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(242,177,52,.58), rgba(242,177,52,.18) 45%, transparent 75%);
+    filter: blur(20px); animation: breathe 6s ease-in-out infinite; }
+  .rays { position: absolute; left: 50%; top: 0; bottom: 0; width: 760px; transform: translateX(-50%);
+    background: repeating-linear-gradient(90deg, rgba(242,177,52,0) 0 14px, rgba(242,177,52,.17) 14px 16px, rgba(242,177,52,0) 16px 30px);
+    -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 62%, #000 30%, transparent 75%);
+            mask-image: radial-gradient(ellipse 50% 60% at 50% 62%, #000 30%, transparent 75%); }
+  @keyframes breathe { 50% { opacity: .78; transform: translateX(-50%) scale(1.04); } }
+  .stat { font-family: "Source Serif 4", serif; font-size: 2.6rem; line-height: 1; }
+  .stat-k { margin-top: .5rem; font: 500 10px "JetBrains Mono", monospace; letter-spacing: .14em; color: rgba(255,255,255,.55); }
+  .cards { perspective: 1400px; }
+  .card { border-radius: 18px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(28,24,16,.92), rgba(14,13,10,.95));
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); padding: 20px; backdrop-filter: blur(8px); }
+  /* три карточки: клик по боковой — она плавно едет в центр; наведение — лёгкий подъём и наклон к курсору */
+  .card { --ty: 0px; --ry: 0deg; --rz: 0deg; --hy: 0px; --hs: 1; --tx: 0deg; --tyl: 0deg;
+    transform: translateY(calc(var(--ty) + var(--hy))) rotateY(calc(var(--ry) + var(--tyl))) rotateX(var(--tx)) rotateZ(var(--rz)) scale(var(--hs));
+    transition: left .7s cubic-bezier(.65,0,.25,1), transform .5s cubic-bezier(.22,.8,.3,1), border-color .5s, box-shadow .5s, opacity .5s; }
+  .card:hover { --hy: -10px; --hs: 1.015; }
+  .pos-l { --ty: 28px; --ry: 14deg; --rz: -3deg; transform-origin: right center; }
+  .pos-r { --ty: 28px; --ry: -14deg; --rz: 3deg; transform-origin: left center; }
+  .pos-c { border-color: rgba(242,177,52,.35); box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 60px rgba(242,177,52,.18); z-index: 2; }
+  .pos-l, .pos-r { cursor: pointer; }
+  .pos-l:hover, .pos-r:hover { --ry: 0deg; --rz: 0deg; border-color: rgba(242,177,52,.25); }
+  .pos-l:hover { --ry: 7deg; --rz: -1.5deg; } .pos-r:hover { --ry: -7deg; --rz: 1.5deg; }
+  @media (max-width: 1023px) { .cards .card:not(.pos-c) { display: none; } }
+  @media (min-width: 1024px) {
+    .cards { display: block !important; }
+    .cards .card { position: absolute; top: 0; width: calc((100% - 48px) / 3); }
+    .cards .pos-l { left: 0; }
+    .cards .pos-c { left: calc((100% - 48px) / 3 + 24px); }
+    .cards .pos-r { left: calc(2 * (100% - 48px) / 3 + 48px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  .card-h { display: flex; align-items: center; gap: 10px; font: 500 12px "JetBrains Mono", monospace; color: rgba(255,255,255,.75); }
+  .dot { width: 7px; height: 7px; border-radius: 99px; background: #F2B134; box-shadow: 0 0 10px #F2B134; }
+  .row { display: flex; align-items: center; gap: 12px; border-radius: 12px; background: rgba(255,255,255,.04); padding: 9px 10px; }
+  .av { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 99px; background: rgba(255,255,255,.12);
+    font: 600 10px "JetBrains Mono", monospace; color: rgba(255,255,255,.8); }
+  .av-g { background: #F2B134; color: #111; box-shadow: 0 0 14px rgba(242,177,52,.6); }
+  .ck { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 99px; background: rgba(242,177,52,.18); color: #F2B134; font-size: 12px; }
+  .pill { flex: none; border-radius: 99px; border: 1px solid rgba(255,255,255,.18); padding: 3px 10px; font: 500 11px "JetBrains Mono", monospace; color: rgba(255,255,255,.65); }
+  .pill-o { border-color: rgba(242,177,52,.6); color: #F2B134; }
+  .pill-g { border-color: #F2B134; background: #F2B134; color: #111; box-shadow: 0 0 14px rgba(242,177,52,.45); }
+  @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] .plus { transform: rotate(45deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .spin { animation: none; }
+    .layer, .plate { transition: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body class="bg-ink text-white font-sans antialiased">
+
+<!-- ============ ШАПКА ============ -->
+<header id="hdr" class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300">
+  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+    <a href="#top" class="flex items-center gap-3">
+      <img src="assets/qyranlabs_logo_horizontal_transparent_white.png" alt="QyranLabs" class="h-7 w-auto">
+    </a>
+    <nav class="hidden items-center gap-8 font-mono text-[13px] text-white/70 md:flex">
+      <a href="#drone-sec" class="flex items-center gap-2 text-white"><span class="h-1.5 w-1.5 rounded-full bg-gold"></span>Дрон</a>
+      <a href="#engine" class="hover:text-white">Как работает</a>
+      <a href="#demo" class="hover:text-white">Демо</a>
+      <a href="#examples" class="hover:text-white">Примеры</a>
+      <a href="#results" class="hover:text-white">Результаты</a>
+      <a href="#faq" class="hover:text-white">FAQ</a>
+    </nav>
+    <div class="flex items-center gap-1 rounded-full border border-white/15 bg-black/40 p-1 font-mono text-[13px] backdrop-blur">
+      <a href="#demo" class="rounded-full bg-white px-4 py-1.5 font-medium text-ink hover:bg-gold">Демо</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============ ГЛАВНЫЙ ЭКРАН ============ -->
+<section class="hero relative overflow-hidden">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="rays" aria-hidden="true"></div>
+
+  <div class="relative mx-auto max-w-7xl px-4 pt-28 sm:px-6 lg:pt-32">
+    <!-- цифры по бокам (только из docs/report.md и pitch/demo_results.md) -->
+    <div class="pointer-events-none absolute inset-x-4 top-[13.5rem] hidden justify-between sm:inset-x-6 lg:flex">
+      <div class="space-y-10">
+        <div><p class="stat">85.7%</p><p class="stat-k">ЛЮДЕЙ НАЙДЕНО · OKUTAMA</p></div>
+        <div><p class="stat">0</p><p class="stat-k">ЛОЖНЫХ ТРЕВОГ FALL · OKUTAMA</p></div>
+      </div>
+      <div class="space-y-10 text-right">
+        <div><p class="stat">12.3 с</p><p class="stat-k">ТРЕВОГА НА РЕАЛЬНОМ ПАДЕНИИ</p></div>
+        <div><p class="stat">61</p><p class="stat-k">ТЕСТОВЫЙ СЦЕНАРИЙ · 60 ПРОХОДЯТ</p></div>
+      </div>
+    </div>
+
+    <div class="text-center">
+      <h1 class="font-serif text-[2.9rem] leading-[1.02] tracking-tight sm:text-7xl lg:text-[5.6rem]">
+        Найдём <em class="italic text-gold">упавшего</em><br>
+        <em class="italic">в толпе с высоты.</em>
+      </h1>
+      <p class="mx-auto mt-7 max-w-xl font-mono text-[13px] leading-6 text-white/75 sm:text-sm">
+        Дрон — это камера. ИИ на компьютере оператора находит людей,<br class="hidden sm:block">
+        которые упали и не встают, и показывает тревогу на дашборде.
+      </p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href="#demo" class="rounded-full bg-gold px-6 py-3 font-medium text-ink shadow-[0_0_40px_rgba(242,177,52,.45)] hover:brightness-110">Смотреть демо</a>
+        <a href="#drone-sec" class="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-white/90 backdrop-blur hover:border-gold/60">Наш дрон</a>
+      </div>
+    </div>
+
+    <!-- цифры на телефоне -->
+    <div class="mt-10 grid grid-cols-2 gap-6 text-center lg:hidden">
+      <div><p class="stat">85.7%</p><p class="stat-k">ЛЮДЕЙ НАЙДЕНО</p></div>
+      <div><p class="stat">0</p><p class="stat-k">ЛОЖНЫХ ТРЕВОГ FALL</p></div>
+      <div><p class="stat">12.3 с</p><p class="stat-k">ТРЕВОГА НА ПАДЕНИИ</p></div>
+      <div><p class="stat">61</p><p class="stat-k">ТЕСТОВЫЙ СЦЕНАРИЙ · 60 ПРОХОДЯТ</p></div>
+    </div>
+
+    <!-- три карточки -->
+    <div class="cards relative mt-14 grid gap-5 pb-0 lg:mt-16 lg:grid-cols-3 lg:gap-6">
+      <!-- статусы -->
+      <div class="card pos-l" data-card>
+        <p class="card-h"><span class="dot"></span>Статусы человека</p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li class="row"><span class="av">UP</span><span class="flex-1">стоит или идёт</span><span class="pill">норма</span></li>
+          <li class="row"><span class="av">F?</span><span class="flex-1">резко лёг — проверяем 4 с</span><span class="pill pill-o">ждём</span></li>
+          <li class="row"><span class="av av-g">F</span><span class="flex-1">упал и не встаёт</span><span class="pill pill-g">тревога</span></li>
+          <li class="row"><span class="av">LY</span><span class="flex-1">лёг сам, спокойно</span><span class="pill">без тревоги</span></li>
+          <li class="row"><span class="av">CH</span><span class="flex-1">лежит без движения 10 с</span><span class="pill pill-o">проверить</span></li>
+        </ul>
+      </div>
+
+      <!-- человек #2: реальный прогон CHAD 1_078 -->
+      <div class="card pos-c" data-card>
+        <div class="flex items-center justify-between">
+          <p class="card-h"><span class="dot"></span>Человек #2 · CHAD 1_078</p>
+          <span class="pill pill-o">настоящий прогон</span>
+        </div>
+        <div class="mt-3 flex items-end gap-3">
+          <p class="font-serif text-6xl leading-none sm:text-7xl">12.3<span class="text-3xl text-white/50"> с</span></p>
+          <p class="pb-2 font-mono text-xs text-white/50">тревога FALL<br>упал на 8.2 с · +4.1 с</p>
+        </div>
+        <svg viewBox="0 0 280 120" class="mt-4 w-full" aria-label="Статус человека #2 по времени: стоит до 8.2 с, возможно упал до 12.3 с, затем тревога FALL">
+          <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B134" stop-opacity=".45"/><stop offset="1" stop-color="#F2B134" stop-opacity="0"/></linearGradient></defs>
+          <g font-family="JetBrains Mono" font-size="8" fill="rgba(255,255,255,.4)">
+            <text x="0" y="16">FALL</text><text x="0" y="51">FALL?</text><text x="0" y="86">UP</text>
+            <text x="34" y="116">0</text><text x="88" y="116">10</text><text x="146" y="116">20</text><text x="204" y="116">30</text><text x="258" y="116">40 с</text>
+          </g>
+          <g stroke="rgba(255,255,255,.08)"><line x1="36" y1="13" x2="280" y2="13"/><line x1="36" y1="48" x2="280" y2="48"/><line x1="36" y1="83" x2="280" y2="83"/></g>
+          <path d="M36,83 H83.6 V48 H107.3 V13 H280 V104 H36 Z" fill="url(#ga)"/>
+          <path d="M36,83 H83.6 V48 H107.3 V13 H280" fill="none" stroke="#F2B134" stroke-width="2"/>
+          <line x1="107.3" y1="4" x2="107.3" y2="104" stroke="#F2B134" stroke-dasharray="3 3" opacity=".7"/>
+          <circle cx="107.3" cy="13" r="3.5" fill="#F2B134"/>
+        </svg>
+      </div>
+
+      <!-- конвейер -->
+      <div class="card pos-r" data-card>
+        <p class="card-h"><span class="dot"></span>Конвейер</p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li class="row"><span class="ck">✓</span><span class="flex-1">YOLO26s — ищет людей</span><span class="pill">готовое</span></li>
+          <li class="row"><span class="ck">✓</span><span class="flex-1">BoT-SORT — даёт номер</span><span class="pill">готовое</span></li>
+          <li class="row"><span class="ck">✓</span><span class="flex-1">Поправка на движение дрона</span><span class="pill pill-g">наше</span></li>
+          <li class="row"><span class="ck">✓</span><span class="flex-1">Поза: стоит / лежит</span><span class="pill pill-o">наше + готовое</span></li>
+          <li class="row"><span class="ck">✓</span><span class="flex-1">fall_logic.py — кто упал</span><span class="pill pill-g">наше</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ НАШ ДРОН (разобранный) ============ -->
+<section id="drone-sec" class="grid-bg border-y border-line">
+  <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12">
+    <div class="lg:col-span-5">
+      <p class="font-mono text-xs tracking-[.2em] text-gold">НАШ ТЕСТОВЫЙ ДРОН</p>
+      <h2 class="mt-4 font-serif text-4xl leading-tight sm:text-5xl">FIMI X8 SE 2022 — <em class="italic text-gold">по деталям</em>.</h2>
+      <p class="mt-5 text-mute">Для QyranEye дрон — просто камера в небе. Главная деталь — камера: её видео анализирует ИИ.</p>
+    </div>
+    <div class="relative lg:col-span-7">
+      <div id="drone-wrap" class="relative mx-auto w-full max-w-[640px]">
+        <svg id="drone" viewBox="0 -300 600 830" class="w-full select-none" role="img"
+             aria-label="FIMI X8 SE 2022 в разобранном виде: винты, моторы, лучи, корпус, аккумулятор, GPS, полётный контроллер, регуляторы, видеосвязь, камера на подвесе"></svg>
+        <div id="tip" class="pointer-events-none absolute left-0 top-0 z-10 hidden w-64 rounded-xl border border-gold/60 bg-panel/95 p-4 shadow-2xl backdrop-blur">
+          <p id="tip-k" class="font-mono text-[10px] tracking-[.16em] text-gold"></p>
+          <p id="tip-t" class="mt-1 font-serif text-xl leading-tight"></p>
+          <p id="tip-d" class="mt-2 text-xs leading-relaxed text-mute"></p>
+        </div>
+      </div>
+      <p class="mt-1 text-center font-mono text-[11px] tracking-[.16em] text-gold">НАВЕДИТЕ ИЛИ НАЖМИТЕ НА ДЕТАЛЬ</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ЭТАПЫ (как у «движка») ============ -->
+<section id="engine" class="relative border-b border-line">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6">
+    <div class="py-16 lg:py-20">
+      <p class="font-mono text-xs tracking-[.2em] text-gold">КАК РАБОТАЕТ QYRANEYE</p>
+      <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Готовые нейросети ищут людей. Наш код решает, кто упал.</h2>
+    </div>
+
+    <div class="grid gap-8 pb-24 lg:grid-cols-12">
+      <!-- меню этапов -->
+      <nav class="hidden lg:col-span-3 lg:block">
+        <ol id="phase-nav" class="sticky top-28 border border-line font-mono text-[12px] tracking-[.1em]">
+          <!-- заполняется скриптом -->
+        </ol>
+      </nav>
+
+      <!-- стопка этапов -->
+      <div class="lg:col-span-5">
+        <div class="sticky top-24">
+          <svg id="stack" viewBox="0 0 560 560" class="mx-auto w-full max-w-[520px]" role="img" aria-label="Схема этапов обработки"></svg>
+        </div>
+      </div>
+
+      <!-- карточки этапов -->
+      <div id="phases" class="space-y-6 lg:col-span-4 lg:space-y-[28vh] lg:pb-[20vh]"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ДЕМО ============ -->
+<section id="demo" class="grid-bg border-b border-line">
+  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+    <p class="font-mono text-xs tracking-[.2em] text-gold">РАБОТАЮЩИЙ MVP</p>
+    <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Дрон снимает — оператор видит тревогу на дашборде.</h2>
+    <p class="mt-5 max-w-2xl text-mute">Код работает на компьютере оператора, дрон — камера. На дашборде: кто упал, когда и кадр события.
+      Сейчас MVP анализирует запись полёта; следующий шаг — видео с дрона прямо во время полёта.</p>
+
+    <div class="mt-12 grid gap-6 lg:grid-cols-12">
+      <figure class="overflow-hidden rounded-md border border-line bg-panel lg:col-span-8">
+        <img src="assets/chad_alarm.jpg" alt="Кадр: красная рамка FALL вокруг упавшего человека, зелёная рамка вокруг помощника" class="w-full" loading="lazy">
+        <figcaption class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 font-mono text-[11px] tracking-[.12em] text-mute">
+          <span><span class="text-gold">■</span> FALL — УПАЛ И НЕ ВСТАЁТ &nbsp; <span class="text-emerald-400">■</span> UP — СТОИТ</span>
+          <span>ТРЕВОГА НА 12.3 С</span>
+        </figcaption>
+      </figure>
+
+      <div class="flex flex-col gap-6 lg:col-span-4">
+        <div class="rounded-md border border-gold/60 bg-panel p-6">
+          <p class="font-mono text-[11px] tracking-[.16em] text-gold">КАРТОЧКА ТРЕВОГИ</p>
+          <p class="mt-3 font-serif text-2xl">Человек #2 упал и не встаёт</p>
+          <dl class="mt-5 divide-y divide-line border-y border-line text-sm">
+            <div class="flex justify-between py-3"><dt class="text-mute">Падение началось</dt><dd class="font-mono">00:08.2</dd></div>
+            <div class="flex justify-between py-3"><dt class="text-mute">Тревога через</dt><dd class="font-mono">4.1 с</dd></div>
+            <div class="flex justify-between py-3"><dt class="text-mute">Скорость падения</dt><dd class="font-mono">1.71 роста/с</dd></div>
+          </dl>
+          <p class="mt-4 text-xs leading-relaxed text-mute">Тревога — подсказка оператору. Решение принимает человек.</p>
+        </div>
+        <img src="assets/chad_alarm_crop.jpg" alt="Крупный план: упавший человек в красной рамке" class="rounded-md border border-line" loading="lazy">
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 md:grid-cols-2">
+      <figure class="overflow-hidden rounded-md border border-line bg-panel">
+        <img src="assets/web_top.jpg" alt="Дашборд оператора: итог и видео с рамками" class="w-full" loading="lazy">
+        <figcaption class="border-t border-line px-5 py-3 font-mono text-[11px] tracking-[.12em] text-mute">1 · ДАШБОРД ОПЕРАТОРА: ИТОГ И ВИДЕО С РАМКАМИ</figcaption>
+      </figure>
+      <figure class="overflow-hidden rounded-md border border-line bg-panel">
+        <img src="assets/web_events.jpg" alt="Дашборд оператора: шкала времени и карточки тревог" class="w-full" loading="lazy">
+        <figcaption class="border-t border-line px-5 py-3 font-mono text-[11px] tracking-[.12em] text-mute">2 · ШКАЛА ВРЕМЕНИ И КАРТОЧКИ ТРЕВОГ</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ПРИМЕРЫ ============ -->
+<section id="examples" class="border-b border-line">
+  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+    <p class="font-mono text-xs tracking-[.2em] text-gold">ПРИМЕРЫ · ОБРАБОТАНО QYRANEYE</p>
+    <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Падение — тревога. Лёг сам — тишина.</h2>
+    <p class="mt-5 max-w-3xl text-mute">Рамки и подписи рисует сама система. Зелёный — стоит, жёлтый FALL? — быстро оказался на земле, красный FALL — тревога, синий LYING — лежит, но падения не было.</p>
+    <div class="mt-10 grid border-l border-t border-line sm:grid-cols-2">
+      <figure class="border-b border-r border-line">
+        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/1_real_fall_in_snow.mp4" poster="assets/video/1_real_fall_in_snow.jpg" controls muted playsinline preload="none"></video>
+        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-red-500/15 text-red-300">ТРЕВОГА 21.0 С</span>
+          <p class="mt-3 font-medium">Настоящее падение в снегу</p><p class="mt-1 text-sm text-mute">Споткнулся и встал — без тревоги. Рухнул на 17 с и не встаёт — тревога через 4 с.</p>
+          <p class="mt-2 font-mono text-[11px] text-mute">Mixkit, бесплатная лицензия</p></figcaption>
+      </figure>
+      <figure class="border-b border-r border-line">
+        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/2_lies_down_on_purpose.mp4" poster="assets/video/2_lies_down_on_purpose.jpg" controls muted playsinline preload="none"></video>
+        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-emerald-500/15 text-emerald-300">БЕЗ ТРЕВОГИ</span>
+          <p class="mt-3 font-medium">Лёг сам (дрон, 10 м)</p><p class="mt-1 text-sm text-mute">Идёт, приседает и медленно ложится: LYING, не падение.</p>
+          <p class="mt-2 font-mono text-[11px] text-mute">NOMAD, CC BY 4.0</p></figcaption>
+      </figure>
+      <figure class="border-b border-r border-line">
+        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/3_walk_and_lie_down.mp4" poster="assets/video/3_walk_and_lie_down.jpg" controls muted playsinline preload="none"></video>
+        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-emerald-500/15 text-emerald-300">БЕЗ ТРЕВОГИ</span>
+          <p class="mt-3 font-medium">Идёт, прячется, ложится (дрон, 10 м)</p><p class="mt-1 text-sm text-mute">Ложится на песок сам — ложной тревоги нет.</p>
+          <p class="mt-2 font-mono text-[11px] text-mute">NOMAD, CC BY 4.0</p></figcaption>
+      </figure>
+      <figure class="border-b border-r border-line">
+        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/4_lies_in_field_drone.mp4" poster="assets/video/4_lies_in_field_drone.jpg" controls muted playsinline preload="none"></video>
+        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-emerald-500/15 text-emerald-300">БЕЗ ТРЕВОГИ</span>
+          <p class="mt-3 font-medium">Лежит в поле (дрон сверху)</p><p class="mt-1 text-sm text-mute">Человек лежит и отдыхает — падения не было, тревоги нет.</p>
+          <p class="mt-2 font-mono text-[11px] text-mute">Pexels, бесплатная лицензия</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ РЕЗУЛЬТАТЫ ============ -->
+<section id="results" class="border-b border-line">
+  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+    <p class="font-mono text-xs tracking-[.2em] text-gold">ЧЕСТНЫЕ РЕЗУЛЬТАТЫ</p>
+    <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Что проверено — и что ещё нет.</h2>
+    <p class="mt-5 font-mono text-xs tracking-[.1em] text-mute">ИСТОЧНИК: DOCS/REPORT.MD (ВЕРСИЯ 425CEBD) — ВЫВОД EVAL/REPORT.PY</p>
+
+    <div class="mt-10 grid border-l border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+      <div class="border-b border-r border-line p-7">
+        <p class="font-serif text-5xl">85.7<span class="text-gold">%</span></p>
+        <p class="mt-3 text-sm text-mute">людей найдено на 11 тестовых роликах Okutama-Action</p>
+      </div>
+      <div class="border-b border-r border-line p-7">
+        <p class="font-serif text-5xl">86.8<span class="text-gold">%</span></p>
+        <p class="mt-3 text-sm text-mute">верный статус (стоит / лежит) у найденных людей</p>
+      </div>
+      <div class="border-b border-r border-line p-7">
+        <p class="font-serif text-5xl">0</p>
+        <p class="mt-3 text-sm text-mute">ложных тревог FALL на Okutama и на 55 роликах MOD20 сверху (танцы, скейт, бои)</p>
+      </div>
+      <div class="border-b border-r border-line p-7">
+        <p class="font-serif text-5xl">21.04<span class="text-gold"> с</span></p>
+        <p class="mt-3 text-sm text-mute">тревога на настоящем падении в снегу (Mixkit). Споткнулся и встал — без тревоги</p>
+      </div>
+      <div class="border-b border-r border-line p-7">
+        <p class="font-serif text-5xl">60<span class="text-mute">/61</span></p>
+        <p class="mt-3 text-sm text-mute">синтетических сценариев проходят (не проходит только N4)</p>
+      </div>
+      <div class="border-b border-r border-line p-7">
+        <p class="font-serif text-5xl">2<span class="text-mute">/2</span> · 22<span class="text-mute">/23</span></p>
+        <p class="mt-3 text-sm text-mute">наш демо-прогон (pitch/demo_results.md): падения с тревогой · видео без падений без тревог</p>
+      </div>
+    </div>
+
+    <div id="limits" class="mt-10 grid gap-6 rounded-md border border-line bg-panel p-6 md:grid-cols-12 md:p-8">
+      <div class="md:col-span-7">
+        <p class="tag-dot font-mono text-[11px] tracking-[.16em] text-gold">ОГРАНИЧЕНИЯ — ГОВОРИМ ПРЯМО</p>
+        <ul class="mt-5 space-y-3 text-sm leading-relaxed text-white/90">
+          <li><span class="text-gold">—</span> 2 ложные тревоги в демо-прогоне: мелкие сидящие люди на газоне. Сверху и издалека «сидит» путается с «лежит».</li>
+          <li><span class="text-gold">—</span> Настоящих падений с тревогой пока мало: одно в отчёте (снег) и одно в демо (CHAD). Своё постановочное падение с дрона ещё не снято.</li>
+          <li><span class="text-gold">—</span> Цифры Okutama — «цифры разработки»: эти ролики использовались при настройке.</li>
+          <li><span class="text-gold">—</span> Пока не в реальном времени: обычно 1 мин видео ≈ 1.4 мин обработки на MacBook (медиана 20 роликов).</li>
+        </ul>
+      </div>
+      <figure class="md:col-span-5">
+        <img src="assets/crowd_false_alarm.jpg" alt="Кадр ложной тревоги: сидящий человек на газоне в толпе" class="w-full rounded border border-line" loading="lazy">
+        <figcaption class="mt-2 font-mono text-[11px] tracking-[.1em] text-mute">ЛОЖНАЯ ТРЕВОГА: СИДЯЩИЙ ЧЕЛОВЕК В ТОЛПЕ (PEXELS)</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ КОМАНДА ============ -->
+<section id="team" class="grid-bg border-b border-line">
+  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+    <p class="font-mono text-xs tracking-[.2em] text-gold">КОМАНДА</p>
+    <h2 class="mt-4 font-serif text-4xl sm:text-5xl">QyranLabs — три человека.</h2>
+    <!-- РОЛИ: впишите, кто за что отвечает, вместо «Участник команды» -->
+    <div class="mt-10 grid gap-px border border-line bg-line sm:grid-cols-3">
+      <div class="bg-ink p-7"><p class="font-mono text-[11px] tracking-[.16em] text-gold">01</p><p class="mt-3 font-serif text-2xl">Ертуган</p><p class="mt-2 text-sm text-mute">Участник команды QyranLabs</p></div>
+      <div class="bg-ink p-7"><p class="font-mono text-[11px] tracking-[.16em] text-gold">02</p><p class="mt-3 font-serif text-2xl">Жангир</p><p class="mt-2 text-sm text-mute">Участник команды QyranLabs</p></div>
+      <div class="bg-ink p-7"><p class="font-mono text-[11px] tracking-[.16em] text-gold">03</p><p class="mt-3 font-serif text-2xl">Надир</p><p class="mt-2 text-sm text-mute">Участник команды QyranLabs</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" class="border-b border-line">
+  <div class="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12">
+    <div class="lg:col-span-4">
+      <p class="font-mono text-xs tracking-[.2em] text-gold">FAQ</p>
+      <h2 class="mt-4 font-serif text-4xl sm:text-5xl">Частые вопросы</h2>
+    </div>
+    <div class="divide-y divide-line border-y border-line lg:col-span-8">
+      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Работает ли QyranEye в реальном времени?<span class="plus text-2xl text-gold transition">+</span></summary>
+        <p class="mt-3 text-mute">Пока нет. Сейчас система обрабатывает записанное видео после полёта: обычно минута видео — около 1.4 минуты на MacBook. Обработка во время полёта — в плане.</p></details>
+      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Чем «упал» отличается от «лёг сам»?<span class="plus text-2xl text-gold transition">+</span></summary>
+        <p class="mt-3 text-mute">Скоростью перехода и временем. Тревога FALL — только если человек быстро перешёл из «стоит» в «лежит» и лежит дольше 4 секунд. Кто лёг спокойно, получает статус LYING без тревоги. Если человек лежит без движения 10 секунд, а падения не видели, появляется сигнал CHECK: пусть оператор посмотрит.</p></details>
+      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Что сделали вы, а что взято готовым?<span class="plus text-2xl text-gold transition">+</span></summary>
+        <p class="mt-3 text-mute">Готовое: нейросети YOLO26s и YOLO26n-pose, трекер BoT-SORT (всё от Ultralytics), OpenCV и Flask. Наше: связка всего конвейера, поправка на движение дрона для логики, логика падения <code class="font-mono text-white">fall_logic.py</code> с объяснёнными порогами, нейросеть позы, обученная на Okutama-Action, проверка и веб-демо.</p></details>
+      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Распознаёт ли система лица?<span class="plus text-2xl text-gold transition">+</span></summary>
+        <p class="mt-3 text-mute">Нет. Система не знает, кто это, — только «человек #N» и его поза.</p></details>
+      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Какой нужен дрон?<span class="plus text-2xl text-gold transition">+</span></summary>
+        <p class="mt-3 text-mute">Подходит любой дрон с камерой: он только снимает, а анализ идёт на компьютере оператора. Мы тестируем на FIMI X8 SE с высоты 5–20 метров.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ПРИЗЫВ ============ -->
+<section class="grid-bg">
+  <div class="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6">
+    <h2 class="mx-auto max-w-3xl font-serif text-4xl leading-tight sm:text-6xl">Чтобы упавшего заметили вовремя.</h2>
+    <div class="mt-10 flex flex-wrap justify-center gap-3">
+      <a href="#demo" class="rounded-md bg-white px-6 py-3 font-medium text-ink hover:bg-gold">Смотреть демо</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-line">
+  <div class="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-xs leading-relaxed text-mute sm:px-6 md:grid-cols-12">
+    <div class="md:col-span-4">
+      <img src="assets/qyranlabs_logo_horizontal_transparent_white.png" alt="QyranLabs" class="h-6 w-auto opacity-90">
+      <p class="mt-4">QyranEye — проект команды QyranLabs, Venture Startup Battle 2026.</p>
+    </div>
+    <div class="md:col-span-8">
+      <p class="font-mono tracking-[.14em] text-white/80">ДАННЫЕ И ЛИЦЕНЗИИ</p>
+      <p class="mt-3">Модели и трекер: Ultralytics YOLO26, BoT-SORT (AGPL-3.0). Обучение и проверка: Okutama-Action (CC BY-NC-SA 3.0), NOMAD (CC BY 4.0), MOD20, Mixkit.
+        Демо-видео: CHAD (для коммерческого использования — с разрешения авторов), UBnormal (CC BY-NC-ND 4.0), UR Fall (CC BY-NC-SA 4.0), Pexels.
+        Изображение дрона FIMI X8 SE 2022 — материалы производителя (FIMI), разрезано на слои для иллюстрации. Электроника внутри — упрощённая схема типичного дрона этого класса, а не точная копия плат FIMI.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---------- изометрия: 3D-точка → точка на экране ---------- */
+const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+function iso(cx, cy, s) {
+  return (x, y, z) => [cx + (x - y) * C30 * s, cy + (x + y) * S30 * s - z * s];
+}
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+// круг в горизонтальной плоскости в изометрии = эллипс rx = 1.2247r, ry = 0.7071r
+function circle(g, P, s, x, y, z, r, cls) {
+  const [X, Y] = P(x, y, z);
+  return el('ellipse', { cx: X, cy: Y, rx: 1.2247 * r * s, ry: 0.7071 * r * s, class: cls || 'w' }, g);
+}
+// сплошной цилиндр (низ, бок, верх)
+function cylinder(g, P, s, x, y, z1, z2, r, cls) {
+  const [X1, Y1] = P(x, y, z1), [, Y2] = P(x, y, z2);
+  const rx = 1.2247 * r * s, ry = 0.7071 * r * s;
+  el('ellipse', { cx: X1, cy: Y1, rx, ry, class: cls || 'wb' }, g);
+  el('rect', { x: X1 - rx, y: Y2, width: 2 * rx, height: Y1 - Y2, class: 'nf' }, g);
+  el('line', { x1: X1 - rx, y1: Y1, x2: X1 - rx, y2: Y2, class: cls === 'gf' ? 'w g' : 'w' }, g);
+  el('line', { x1: X1 + rx, y1: Y1, x2: X1 + rx, y2: Y2, class: cls === 'gf' ? 'w g' : 'w' }, g);
+  return el('ellipse', { cx: X1, cy: Y2, rx, ry, class: cls || 'wb' }, g);
+}
+function line(g, P, a, b, cls) {
+  const [x1, y1] = P(...a), [x2, y2] = P(...b);
+  return el('line', { x1, y1, x2, y2, class: cls || 'w' }, g);
+}
+function poly(g, P, pts, cls) {
+  return el('polygon', { points: pts.map(p => P(...p).join(',')).join(' '), class: cls || 'wb' }, g);
+}
+function label(g, x, y, tx, ty, text, gold) {
+  el('polyline', { points: `${x},${y} ${tx - 6},${ty} ${tx},${ty}`, class: 'w', 'stroke-dasharray': '2 3' }, g);
+  el('circle', { cx: x, cy: y, r: 2.5, fill: gold ? '#F2B134' : '#AEB7C6' }, g);
+  const t = el('text', { x: tx + 6, y: ty + 4, class: 'lbl' + (gold ? ' lbl-g' : '') }, g);
+  t.textContent = text;
+}
+
+/* ---------- разобранный дрон: фото + схема электроники, подсказка при наведении ---------- */
+(function drone() {
+  const svg = document.getElementById('drone');
+  const PARTS = {
+    props:   { k: 'ДВИЖЕНИЕ', t: 'Винты', d: 'Создают подъёмную силу.' },
+    motors:  { k: 'ДВИЖЕНИЕ', t: 'Бесколлекторные моторы', d: 'Крутят винты, по одному на луч.' },
+    arms:    { k: 'КОНСТРУКЦИЯ', t: 'Складные лучи', d: 'Складываются — дрон помещается в рюкзак.' },
+    body:    { k: 'КОНСТРУКЦИЯ', t: 'Корпус', d: 'Внутри вся электроника.' },
+    battery: { k: 'ПИТАНИЕ', t: 'Аккумулятор', d: 'Питает весь дрон.' },
+    gps:     { k: 'НАВИГАЦИЯ', t: 'Модуль GPS', d: 'Дрон знает, где он, и держит точку.' },
+    fc:      { k: 'МОЗГ ПОЛЁТА', t: 'Полётный контроллер', d: 'Держит дрон ровно в воздухе.' },
+    esc:     { k: 'ПИТАНИЕ', t: 'Регуляторы моторов (ESC)', d: 'Управляют скоростью моторов.' },
+    vtx:     { k: 'СВЯЗЬ', t: 'Модуль видеосвязи', d: 'Передаёт картинку оператору.' },
+    camera:  { k: 'ГЛАЗ QYRANEYE', t: 'Камера 4K на подвесе', d: 'Снимает людей сверху. Это видео анализирует QyranEye.' },
+  };
+  // направления корпуса на фото: вдоль (нос → хвост) и поперёк
+  const U = [0.707, -0.707], V = [0.988, 0.154], C0 = [282, 205];
+  const pt = (c, a, b) => [c[0] + a * U[0] + b * V[0], c[1] + a * U[1] + b * V[1]];
+  const ps = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  function quad(g, c, L, W, cls) { return el('polygon', { points: ps([pt(c, L, W), pt(c, L, -W), pt(c, -L, -W), pt(c, -L, W)]), class: cls || 'wb' }, g); }
+  // плита/коробка толщиной t (по экрану вниз)
+  function slab(g, c, L, W, t) {
+    const top = [pt(c, L, W), pt(c, L, -W), pt(c, -L, -W), pt(c, -L, W)];
+    const bot = top.map(p => [p[0], p[1] + t]);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      el('polygon', { points: ps([top[i], top[j], bot[j], bot[i]]), class: 'wb' }, g);
+    }
+    el('polygon', { points: ps(top), class: 'wb' }, g);
+  }
+  function part(key, off) {
+    const g = el('g', { class: 'part', 'data-key': key }, svg);
+    g.dataset.off = off;
+    return g;
+  }
+  function img(g, src) { el('image', { href: src, x: 0, y: 0, width: 600, height: 500 }, g); }
+  function tag(g, x, y, tx, ty, text, gold) { label(g, x, y, tx, ty, text, gold); }
+
+  // направляющая линия через всю стопку
+  el('line', { x1: C0[0], y1: C0[1] - 300, x2: C0[0], y2: C0[1] + 150, class: 'w', 'stroke-dasharray': '2 5', opacity: .5 }, svg);
+
+  // корпус (фото без винтов и камеры) + невидимые зоны для наведения
+  const body = part('body', 0);
+  img(body, 'assets/drone_body.png');
+  el('polygon', { points: '172,265 232,183 296,160 345,170 358,195 330,300 285,305 178,290', class: 'hit' }, body);
+  tag(body, 200, 280, 40, 350, 'КОРПУС');
+  const arms = part('arms', 0);
+  [[190, 150, 245, 185], [360, 182, 470, 160], [45, 270, 178, 262], [325, 285, 455, 312]].forEach(([a, b, c, d]) =>
+    el('line', { x1: a, y1: b, x2: c, y2: d, class: 'hit hit-line' }, arms));
+  tag(arms, 110, 267, 40, 400, 'СКЛАДНЫЕ ЛУЧИ');
+  const motors = part('motors', 0);
+  [[185, 138, 17], [488, 152, 16], [25, 258, 20], [472, 300, 21]].forEach(([x, y, r]) =>
+    el('circle', { cx: x, cy: y, r, class: 'hit' }, motors));
+  tag(motors, 493, 300, 530, 350, 'МОТОРЫ');
+
+  // камера на подвесе — опускается вниз
+  const cam = part('camera', 110);
+  img(cam, 'assets/drone_camera.png');
+  el('circle', { cx: 232, cy: 319, r: 15, fill: 'none', stroke: '#F2B134', 'stroke-width': 1.5 }, cam);
+  el('rect', { x: 200, y: 292, width: 70, height: 52, class: 'hit' }, cam);
+  tag(cam, 266, 322, 360, 380, 'КАМЕРА 4K · ПОДВЕС', true);
+
+  // электроника (схема) — поднимается из корпуса
+  const esc = part('esc', -62);
+  slab(esc, C0, 52, 26, 4);
+  for (const [a, b] of [[34, 15], [34, -15], [-34, 15], [-34, -15]]) {
+    quad(esc, pt(C0, a, b), 7, 5, 'wb');
+    const e = pt(C0, a * 1.9, b * 2.6), s = pt(C0, a, b);
+    el('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1], class: 'w', 'stroke-dasharray': '3 3' }, esc);
+  }
+  quad(esc, C0, 14, 8, 'w');
+  quad(esc, C0, 52, 26, 'hit');
+  tag(esc, ...pt(C0, -52, 26), 420, C0[1] - 12, 'РЕГУЛЯТОРЫ ESC');
+
+  const fc = part('fc', -122);
+  slab(fc, C0, 56, 28, 4);
+  quad(fc, C0, 16, 11, 'wb');                       // процессор
+  quad(fc, pt(C0, 8, 0), 6, 4, 'w');
+  quad(fc, pt(C0, 32, -14), 6, 6, 'gf');            // IMU: гироскоп + акселерометр
+  for (const b of [-20, -12, 12, 20]) {
+    const s = pt(C0, -16, b * .5), e = pt(C0, -48, b);
+    el('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1], class: 'w' }, fc);
+  }
+  for (const a of [-40, -30, 26, 44]) { const p = pt(C0, a, 20); el('circle', { cx: p[0], cy: p[1], r: 2, class: 'w' }, fc); }
+  quad(fc, C0, 56, 28, 'hit');
+  tag(fc, ...pt(C0, -56, 28), 420, C0[1] - 12, 'ПОЛЁТНЫЙ КОНТРОЛЛЕР');
+
+  const vtx = part('vtx', -178);
+  slab(vtx, C0, 46, 24, 4);
+  slab(vtx, pt(C0, 6, 0), 26, 14, 6);              // экран модуля
+  for (const s of [1, -1]) {
+    const a = pt(C0, -44, 20 * s), b = pt(C0, -86, 46 * s);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'w' }, vtx);
+    el('circle', { cx: b[0], cy: b[1], r: 3, class: 'wb' }, vtx);
+  }
+  quad(vtx, C0, 46, 24, 'hit');
+  tag(vtx, ...pt(C0, -46, 24), 420, C0[1] - 12, 'ВИДЕОСВЯЗЬ');
+
+  const gps = part('gps', -228);
+  slab(gps, C0, 26, 26, 4);
+  slab(gps, C0, 15, 15, 4);                         // керамическая антенна
+  const gc = pt(C0, 0, 0); el('circle', { cx: gc[0], cy: gc[1] - 0, r: 3, class: 'w g' }, gps);
+  quad(gps, C0, 26, 26, 'hit');
+  tag(gps, ...pt(C0, -26, 26), 420, C0[1] - 12, 'GPS');
+
+  const bat = part('battery', -286);
+  slab(bat, C0, 50, 27, 16);
+  for (const a of [-6, 2, 10, 18]) { const p = pt(C0, a, -10); el('circle', { cx: p[0], cy: p[1], r: 2.4, class: 'w g' }, bat); }
+  for (const a of [-40, -32, -24]) { const s = pt(C0, a, -20), e = pt(C0, a, 20); el('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1], class: 'w' }, bat); }
+  quad(bat, C0, 50, 27, 'hit');
+  tag(bat, ...pt(C0, -50, 27), 420, C0[1] - 12, 'АККУМУЛЯТОР');
+
+  // винты (фото) — выше всех
+  const props = part('props', -300);
+  img(props, 'assets/drone_props.png');
+  [[[58,166],[58,150],[160,112],[170,106],[200,102],[294,74],[298,90],[205,124],[195,124],[168,128],[166,136],[150,148],[70,174]],
+   [[426,86],[440,82],[485,120],[500,126],[545,143],[568,185],[560,198],[528,182],[503,162],[498,148],[476,138],[426,98]],
+   [[0,180],[16,180],[38,218],[31,229],[10,233],[0,226]],
+   [[324,322],[328,310],[420,280],[455,266],[470,260],[590,226],[600,236],[495,272],[476,280],[456,284],[420,302],[338,332]]]
+    .forEach(p => el('polygon', { points: ps(p), class: 'hit' }, props));
+  tag(props, 110, 140, 40, 50, 'ВИНТЫ');
+
+  // электроника поверх винтов, чтобы наведение попадало в платы
+  svg.append(esc, fc, vtx, gps, bat);
+
+  /* разборка при загрузке */
+  const groups = [...svg.querySelectorAll('.part')];
+  let e = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function apply() { groups.forEach(g => g.setAttribute('transform', `translate(0 ${(+g.dataset.off * e).toFixed(1)})`)); }
+  function start() {
+    if (reduce) { e = 1; apply(); return; }
+    const t0 = performance.now();
+    (function tick(t) {
+      const k = Math.min(1, (t - t0) / 1400); e = 1 - Math.pow(1 - k, 3); apply();
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  apply();
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { start(); o.disconnect(); } }).observe(svg);
+
+  /* подсказка */
+  const wrap = document.getElementById('drone-wrap'), tip = document.getElementById('tip');
+  let cur = null;
+  /* плавное следование: подсказка догоняет курсор (lerp) */
+  let tx = 0, ty = 0, px = 0, py = 0, raf = 0, fresh = true;
+  tip.classList.remove('hidden');
+  tip.style.opacity = '0';
+  tip.style.transition = 'opacity .18s ease';
+  function loop() {
+    px += (tx - px) * 0.18; py += (ty - py) * 0.18;
+    tip.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+    raf = (Math.abs(tx - px) > 0.3 || Math.abs(ty - py) > 0.3) ? requestAnimationFrame(loop) : 0;
+  }
+  function show(g, ev) {
+    if (cur !== g) {
+      if (cur) cur.classList.remove('on');
+      cur = g; g.classList.add('on'); svg.classList.add('hovering');
+      const p = PARTS[g.dataset.key];
+      tip.querySelector('#tip-k').textContent = p.k;
+      tip.querySelector('#tip-t').textContent = p.t;
+      tip.querySelector('#tip-d').textContent = p.d;
+      tip.style.opacity = '1';
+    }
+    const r = wrap.getBoundingClientRect();
+    let x = ev.clientX - r.left + 18, y = ev.clientY - r.top + 18;
+    x = Math.min(x, r.width - tip.offsetWidth - 4); if (x < 4) x = 4;
+    if (y + tip.offsetHeight > r.height) y = ev.clientY - r.top - tip.offsetHeight - 18;
+    tx = x; ty = y;
+    if (fresh) { px = x; py = y; fresh = false; }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  function hide() { if (cur) cur.classList.remove('on'); cur = null; svg.classList.remove('hovering'); tip.style.opacity = '0'; fresh = true; }
+  groups.forEach(g => {
+    g.addEventListener('pointermove', ev => show(g, ev));
+    g.addEventListener('pointerdown', ev => show(g, ev));
+  });
+  svg.addEventListener('pointerleave', hide);
+  document.addEventListener('pointerdown', ev => { if (!svg.contains(ev.target)) hide(); });
+})();
+
+/* ---------- шапка: тёмный фон после прокрутки ---------- */
+(function () {
+  const hdr = document.getElementById('hdr');
+  const on = () => {
+    const s = window.scrollY > 20;
+    ['bg-ink/85', 'backdrop-blur', 'border-line'].forEach(c => hdr.classList.toggle(c, s));
+    hdr.classList.toggle('border-transparent', !s);
+  };
+  window.addEventListener('scroll', on, { passive: true }); on();
+})();
+
+/* ---------- этапы ---------- */
+const PHASES = [
+  { k: 'ВИДЕО С ДРОНА', t: 'Видео с дрона',
+    d: 'Дрон снимает территорию под углом или строго сверху. QyranEye принимает записанное видео MP4/MOV до 4K, уменьшает кадр до 1080p и считает время по номеру кадра.',
+    pw: 'ГОТОВОЕ: OPENCV · НАШЕ: VIDEO_PIPELINE.PY',
+    sp: ['Любой дрон: MP4/MOV до 4K', 'Уменьшение кадра до 1080p', 'Ракурс «под углом» / «сверху» указывается обязательно'] },
+  { k: 'ПОИСК ЛЮДЕЙ', t: 'Поиск людей',
+    d: 'Нейросеть YOLO26s находит каждого человека в кадре. Чтобы не терять маленькие фигуры, мы режем кадр на куски и фильтруем лишние рамки.',
+    pw: 'ГОТОВОЕ: YOLO26S (ULTRALYTICS) · НАШЕ: ПОРОГИ, НАРЕЗКА, ФИЛЬТРЫ',
+    sp: ['Только класс «человек»', 'Нарезка кадра для мелких людей', 'Фильтры ложных рамок'] },
+  { k: 'ТРЕКИНГ', t: 'Номер каждому — даже когда дрон летит',
+    d: 'Трекер BoT-SORT даёт каждому человеку постоянный номер. Сдвиг камеры считается по фону, и наш класс CameraAwareBotSort передаёт его в логику падения: движение дрона не путается с движением человека.',
+    pw: 'ГОТОВОЕ: BOT-SORT, GMC · НАШЕ: CAMERAAWAREBOTSORT',
+    sp: ['Постоянный номер «человек #N»', 'Поправка на движение дрона', 'Сдвиг камеры передаётся логике'] },
+  { k: 'ПОЗА', t: 'Стоит, переход или лежит',
+    d: 'Сравниваем форму рамки с этим же человеком, когда он стоял. У крупных людей под углом находим точки тела на увеличенной вырезке: так «присел» отличается от «лежит».',
+    pw: 'ГОТОВОЕ: YOLO26N-POSE · НАШЕ: ВЫРЕЗКА, УГОЛ ТУЛОВИЩА, POSE_CLS.PT',
+    sp: ['Форма рамки против «этот же человек стоя»', 'Точки тела на вырезке 384 px (люди от 80 px)', 'Своя нейросеть позы, обучена на Okutama-Action', 'Сглаживание 0.5 с: шумный кадр не считается'] },
+  { k: 'ЛОГИКА ПАДЕНИЯ', t: 'Логика падения — прозрачные правила',
+    d: 'Не чёрный ящик, а конечный автомат fall_logic.py. Каждый порог в config.yaml объяснён, поэтому каждую тревогу можно разобрать по шагам.',
+    pw: 'ПОЛНОСТЬЮ НАШЕ: FALL_LOGIC.PY + CONFIG.YAML',
+    sp: ['UP → FALL? → FALL / LYING / CHECK', 'Лежит ≥ 4 с и в ≥ 70 % кадров', 'Номер трека виден ≥ 2 с', 'Лёг сам — LYING, без тревоги', 'Лежит без движения 10 с — сигнал CHECK'] },
+  { k: 'ТРЕВОГА И ОТЧЁТ', t: 'Тревога с кадром и временем',
+    d: 'Дашборд оператора показывает итог: число тревог, видео с рамками, шкалу времени и карточку каждого события. Всё можно выгрузить в CSV.',
+    pw: 'ГОТОВОЕ: FLASK · НАШЕ: WEB/APP.PY, ИНТЕРФЕЙС',
+    sp: ['Видео с цветными рамками', 'Карточка: когда упал, через сколько тревога, скорость', 'CSV тревог FALL и сигналов CHECK', 'Решение принимает человек'] },
+  { k: 'БЕЗОПАСНОСТЬ', t: 'Безопасность и приватность', id: 'privacy',
+    d: 'Видео людей — чувствительные данные. Поэтому всё обрабатывается на ноутбуке команды, а система не определяет, кто перед ней.',
+    pw: 'ЛОКАЛЬНО · 127.0.0.1 · БЕЗ РАСПОЗНАВАНИЯ ЛИЦ',
+    sp: ['Видео никуда не отправляется', 'Интернет — только для первой загрузки моделей', 'Веб-демо доступно только на этом компьютере', 'В плане: автоудаление видео и размытие лиц'] },
+];
+
+(function drawPhases() {
+  const nav = document.getElementById('phase-nav');
+  const wrap = document.getElementById('phases');
+  const items = [...PHASES.map(p => p.k), 'FAQ'];
+  items.forEach((k, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<a href="${i < PHASES.length ? '#phase-' + (i + 1) : '#faq'}" data-i="${i}"
+      class="flex gap-4 border-b border-line px-4 py-3 text-mute transition hover:text-white last:border-b-0">
+      <span class="w-5 shrink-0">${String(i + 1).padStart(2, '0')}</span><span>${k}</span></a>`;
+    nav.appendChild(li);
+  });
+  PHASES.forEach((p, i) => {
+    const n = i + 1;
+    const card = document.createElement('article');
+    card.id = p.id || 'phase-' + n;
+    if (p.id) card.insertAdjacentHTML('afterbegin', `<span id="phase-${n}" class="block -translate-y-24"></span>`);
+    card.dataset.i = i;
+    card.className = 'phase scroll-mt-28 rounded-md border border-line bg-panel p-6';
+    card.innerHTML += `
+      <p class="tag-dot font-mono text-[11px] tracking-[.16em] text-mute">ЭТАП ${n}</p>
+      <h3 class="mt-4 font-serif text-[1.75rem] leading-tight">${p.t}</h3>
+      <p class="mt-4 text-sm leading-relaxed text-mute">${p.d}</p>
+      <p class="mt-5 inline-block rounded border border-gold/50 px-2.5 py-1.5 font-mono text-[10px] tracking-[.12em] text-gold">${p.pw}</p>
+      <p class="mt-6 font-mono text-[11px] tracking-[.16em] text-mute">ЧТО ВНУТРИ</p>
+      <ul class="mt-2 divide-y divide-line border-y border-line text-sm">
+        ${p.sp.map((s, j) => `<li class="flex gap-6 py-3"><span class="w-6 shrink-0 font-mono text-mute">${n}.${j + 1}</span><span>${s}</span></li>`).join('')}
+      </ul>`;
+    wrap.appendChild(card);
+  });
+
+  /* стопка пластин: верх = этап 1, данные идут вниз */
+  const svg = document.getElementById('stack');
+  const s = 1, P = iso(280, 300, s), R = 135, GAP = 34, H = 8;
+  const plates = [];
+  for (let i = PHASES.length - 1; i >= 0; i--) {
+    const z = (PHASES.length - 1 - i) * GAP - 100;
+    const g = el('g', { class: 'plate' }, svg);
+    cylinder(g, P, s, 0, 0, z, z + H, R);
+    circle(g, P, s, 0, 0, z + H, R * .66, 'w');
+    circle(g, P, s, 0, 0, z + H, R * .2, 'w');
+    for (const a of [0, 1, 2, 3]) {
+      const ang = a * Math.PI / 2 + Math.PI / 4;
+      line(g, P, [Math.cos(ang) * R * .2, Math.sin(ang) * R * .2, z + H], [Math.cos(ang) * R * .66, Math.sin(ang) * R * .66, z + H]);
+    }
+    const [lx, ly] = P(R * .707, -R * .707, z + H / 2);
+    const t = el('text', { x: lx + 18, y: ly + 4, class: 'lbl' }, g);
+    t.textContent = String(i + 1).padStart(2, '0');
+    plates[i] = g;
+  }
+  // стрелка «видео входит сверху»
+  const [ix, iy] = P(0, 0, (PHASES.length - 1) * GAP - 100 + H + 150);
+  el('line', { x1: ix, y1: iy - 40, x2: ix, y2: iy + 20, class: 'w g', 'stroke-dasharray': '3 4' }, svg);
+  el('polygon', { points: `${ix - 5},${iy + 14} ${ix + 5},${iy + 14} ${ix},${iy + 24}`, fill: '#F2B134' }, svg);
+  const vt = el('text', { x: ix + 12, y: iy - 28, class: 'lbl lbl-g' }, svg); vt.textContent = 'ВИДЕО';
+
+  function setActive(a) {
+    plates.forEach((g, i) => {
+      // пластины выше активной поднимаются — «разбираем» стопку на активном этапе
+      g.style.transform = `translateY(${i < a ? -78 : i === a ? -22 : 0}px)`;
+      g.querySelectorAll('ellipse, line').forEach(e => e.classList.toggle('g', i === a));
+      g.querySelectorAll('ellipse.wb').forEach(e => e.classList.toggle('gf', i === a));
+      g.querySelector('text').classList.toggle('lbl-g', i === a);
+    });
+    nav.querySelectorAll('a').forEach(x => {
+      const on = +x.dataset.i === a;
+      x.classList.toggle('text-white', on); x.classList.toggle('bg-white/5', on); x.classList.toggle('text-mute', !on);
+    });
+    document.querySelectorAll('.phase').forEach(c => c.classList.toggle('border-gold/60', +c.dataset.i === a));
+  }
+  // активный этап = последняя карточка, верх которой уже выше середины экрана
+  const cards = [...document.querySelectorAll('.phase')];
+  let last = -1;
+  function pick() {
+    let a = 0;
+    cards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * 0.55) a = i; });
+    if (a !== last) { last = a; setActive(a); }
+  }
+  window.addEventListener('scroll', pick, { passive: true });
+  window.addEventListener('resize', pick);
+  pick();
+})();
+</script>
+
+<script>
+/* три карточки в шапке: клик по боковой — меняется местами с центральной */
+(() => {
+  const box = document.querySelector('.cards'); if (!box) return;
+  const cards = [...box.querySelectorAll('[data-card]')];
+  const lg = matchMedia('(min-width: 1024px)');
+  const fit = () => { box.style.height = lg.matches ? Math.max(...cards.map(c => c.offsetHeight)) + 48 + 'px' : ''; };
+  fit(); addEventListener('resize', fit); document.fonts && document.fonts.ready.then(fit);
+  const pos = c => ['pos-l','pos-c','pos-r'].find(p => c.classList.contains(p));
+  cards.forEach(c => {
+    c.addEventListener('click', () => {
+      const p = pos(c); if (p === 'pos-c') return;
+      const mid = cards.find(x => x.classList.contains('pos-c'));
+      mid.classList.replace('pos-c', p); c.classList.replace(p, 'pos-c');
+      c.style.setProperty('--tx', '0deg'); c.style.setProperty('--tyl', '0deg');
+    });
+    /* лёгкий наклон к курсору */
+    c.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const r = c.getBoundingClientRect();
+      const mx = (e.clientX - r.left) / r.width - .5, my = (e.clientY - r.top) / r.height - .5;
+      c.style.setProperty('--tyl', (mx * 6).toFixed(2) + 'deg');
+      c.style.setProperty('--tx', (-my * 6).toFixed(2) + 'deg');
+    });
+    c.addEventListener('pointerleave', () => { c.style.setProperty('--tx', '0deg'); c.style.setProperty('--tyl', '0deg'); });
+  });
+})();
+</script>
+</body>
+</html>

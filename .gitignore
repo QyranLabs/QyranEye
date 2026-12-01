@@ -27,3 +27,6 @@ runs/
 
 # Документы конкурса — не код
 *.pdf
+
+# Сайт conrad.qyraneye.space (Cloudflare Pages): его видео храним в git
+!site/assets/**/*.mp4
