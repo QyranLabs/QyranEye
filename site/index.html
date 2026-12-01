@@ -130,7 +130,6 @@
       <img src="assets/qyranlabs_logo_horizontal_transparent_white.png" alt="QyranLabs" class="h-7 w-auto">
     </a>
     <nav class="hidden items-center gap-8 font-mono text-[13px] text-white/70 md:flex">
-      <a href="#drone-sec" class="flex items-center gap-2 text-white"><span class="h-1.5 w-1.5 rounded-full bg-gold"></span>Дрон</a>
       <a href="#engine" class="hover:text-white">Как работает</a>
       <a href="#demo" class="hover:text-white">Демо</a>
       <a href="#examples" class="hover:text-white">Примеры</a>
@@ -174,7 +173,6 @@
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
         <a href="#demo" class="rounded-full bg-gold px-6 py-3 font-medium text-ink shadow-[0_0_40px_rgba(242,177,52,.45)] hover:brightness-110">Смотреть демо</a>
-        <a href="#drone-sec" class="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-white/90 backdrop-blur hover:border-gold/60">Наш дрон</a>
       </div>
     </div>
 
@@ -235,29 +233,6 @@
           <li class="row"><span class="ck">✓</span><span class="flex-1">fall_logic.py — кто упал</span><span class="pill pill-g">наше</span></li>
         </ul>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ НАШ ДРОН (разобранный) ============ -->
-<section id="drone-sec" class="grid-bg border-y border-line">
-  <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12">
-    <div class="lg:col-span-5">
-      <p class="font-mono text-xs tracking-[.2em] text-gold">НАШ ТЕСТОВЫЙ ДРОН</p>
-      <h2 class="mt-4 font-serif text-4xl leading-tight sm:text-5xl">FIMI X8 SE 2022 — <em class="italic text-gold">по деталям</em>.</h2>
-      <p class="mt-5 text-mute">Для QyranEye дрон — просто камера в небе. Главная деталь — камера: её видео анализирует ИИ.</p>
-    </div>
-    <div class="relative lg:col-span-7">
-      <div id="drone-wrap" class="relative mx-auto w-full max-w-[640px]">
-        <svg id="drone" viewBox="0 -300 600 830" class="w-full select-none" role="img"
-             aria-label="FIMI X8 SE 2022 в разобранном виде: винты, моторы, лучи, корпус, аккумулятор, GPS, полётный контроллер, регуляторы, видеосвязь, камера на подвесе"></svg>
-        <div id="tip" class="pointer-events-none absolute left-0 top-0 z-10 hidden w-64 rounded-xl border border-gold/60 bg-panel/95 p-4 shadow-2xl backdrop-blur">
-          <p id="tip-k" class="font-mono text-[10px] tracking-[.16em] text-gold"></p>
-          <p id="tip-t" class="mt-1 font-serif text-xl leading-tight"></p>
-          <p id="tip-d" class="mt-2 text-xs leading-relaxed text-mute"></p>
-        </div>
-      </div>
-      <p class="mt-1 text-center font-mono text-[11px] tracking-[.16em] text-gold">НАВЕДИТЕ ИЛИ НАЖМИТЕ НА ДЕТАЛЬ</p>
     </div>
   </div>
 </section>
@@ -404,22 +379,6 @@
         <p class="mt-3 text-sm text-mute">наш демо-прогон (pitch/demo_results.md): падения с тревогой · видео без падений без тревог</p>
       </div>
     </div>
-
-    <div id="limits" class="mt-10 grid gap-6 rounded-md border border-line bg-panel p-6 md:grid-cols-12 md:p-8">
-      <div class="md:col-span-7">
-        <p class="tag-dot font-mono text-[11px] tracking-[.16em] text-gold">ОГРАНИЧЕНИЯ — ГОВОРИМ ПРЯМО</p>
-        <ul class="mt-5 space-y-3 text-sm leading-relaxed text-white/90">
-          <li><span class="text-gold">—</span> 2 ложные тревоги в демо-прогоне: мелкие сидящие люди на газоне. Сверху и издалека «сидит» путается с «лежит».</li>
-          <li><span class="text-gold">—</span> Настоящих падений с тревогой пока мало: одно в отчёте (снег) и одно в демо (CHAD). Своё постановочное падение с дрона ещё не снято.</li>
-          <li><span class="text-gold">—</span> Цифры Okutama — «цифры разработки»: эти ролики использовались при настройке.</li>
-          <li><span class="text-gold">—</span> Пока не в реальном времени: обычно 1 мин видео ≈ 1.4 мин обработки на MacBook (медиана 20 роликов).</li>
-        </ul>
-      </div>
-      <figure class="md:col-span-5">
-        <img src="assets/crowd_false_alarm.jpg" alt="Кадр ложной тревоги: сидящий человек на газоне в толпе" class="w-full rounded border border-line" loading="lazy">
-        <figcaption class="mt-2 font-mono text-[11px] tracking-[.1em] text-mute">ЛОЖНАЯ ТРЕВОГА: СИДЯЩИЙ ЧЕЛОВЕК В ТОЛПЕ (PEXELS)</figcaption>
-      </figure>
-    </div>
   </div>
 </section>
 
@@ -474,13 +433,12 @@
   <div class="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-xs leading-relaxed text-mute sm:px-6 md:grid-cols-12">
     <div class="md:col-span-4">
       <img src="assets/qyranlabs_logo_horizontal_transparent_white.png" alt="QyranLabs" class="h-6 w-auto opacity-90">
-      <p class="mt-4">QyranEye — проект команды QyranLabs, Venture Startup Battle 2026.</p>
+      <p class="mt-4">QyranEye — проект команды QyranLabs.</p>
     </div>
     <div class="md:col-span-8">
       <p class="font-mono tracking-[.14em] text-white/80">ДАННЫЕ И ЛИЦЕНЗИИ</p>
       <p class="mt-3">Модели и трекер: Ultralytics YOLO26, BoT-SORT (AGPL-3.0). Обучение и проверка: Okutama-Action (CC BY-NC-SA 3.0), NOMAD (CC BY 4.0), MOD20, Mixkit.
-        Демо-видео: CHAD (для коммерческого использования — с разрешения авторов), UBnormal (CC BY-NC-ND 4.0), UR Fall (CC BY-NC-SA 4.0), Pexels.
-        Изображение дрона FIMI X8 SE 2022 — материалы производителя (FIMI), разрезано на слои для иллюстрации. Электроника внутри — упрощённая схема типичного дрона этого класса, а не точная копия плат FIMI.</p>
+        Демо-видео: CHAD (для коммерческого использования — с разрешения авторов), UBnormal (CC BY-NC-ND 4.0), UR Fall (CC BY-NC-SA 4.0), Pexels.</p>
     </div>
   </div>
 </footer>
@@ -530,6 +488,7 @@ function label(g, x, y, tx, ty, text, gold) {
 /* ---------- разобранный дрон: фото + схема электроники, подсказка при наведении ---------- */
 (function drone() {
   const svg = document.getElementById('drone');
+  if (!svg) return;
   const PARTS = {
     props:   { k: 'ДВИЖЕНИЕ', t: 'Винты', d: 'Создают подъёмную силу.' },
     motors:  { k: 'ДВИЖЕНИЕ', t: 'Бесколлекторные моторы', d: 'Крутят винты, по одному на луч.' },
