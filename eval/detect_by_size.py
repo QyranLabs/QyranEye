@@ -84,6 +84,8 @@ def main():
     ap.add_argument("--step", type=int, default=45, help="брать каждый N-й кадр (по умолчанию 45 = 1.5 с)")
     ap.add_argument("--variants", default=",".join(VARIANTS))
     ap.add_argument("--model", help="другой детектор вместо model из config.yaml (например дообученный)")
+    ap.add_argument("--configs", help="варианты = файлы настроек через запятую (детектор, imgsz, model2 — из них); "
+                                      "имя варианта = имя файла")
     ap.add_argument("--conf", type=float, default=None, help="порог уверенности (по умолчанию conf из config.yaml)")
     a = ap.parse_args()
     names = a.variants.split(",")
@@ -92,8 +94,18 @@ def main():
     from ultralytics import YOLO
     model = YOLO(a.model or str(vp.resolve(base, base.model)))
     print(f"Детектор: {a.model or base.model}")
-    cfgs = {}
-    for n in names:
+    cfgs, models = {}, {}
+    if a.configs:
+        names = []
+        for p in a.configs.split(","):
+            c = vp.load_config(p)
+            n = Path(p).stem
+            names.append(n)
+            cfgs[n] = (1080, c)
+            models[n] = YOLO(str(vp.resolve(c, c.model)))
+            print(f"{n}: {c.model} imgsz {c.imgsz}" + (f" + {c.model2} imgsz {getattr(c, 'model2_imgsz', c.imgsz)}"
+                                                    if getattr(c, "model2", None) else ""))
+    for n in ([] if a.configs else names):
         h, tiles, imgsz = VARIANTS[n]
         c = copy.deepcopy(base)
         c.imgsz = imgsz
@@ -126,7 +138,7 @@ def main():
                     h, c = cfgs[n]
                     img, k = (small, 1.0) if h == 1080 else (frame, 0.5)
                     t0 = time.time()
-                    d = vp.detect(model, img, c, conf)
+                    d = vp.detect(models.get(n, model), img, c, conf)
                     secs[n] += time.time() - t0
                     # min_person_px задан для кадра 1080p — на 4K отсекаем по пересчитанному размеру
                     xy = d.xyxy * k

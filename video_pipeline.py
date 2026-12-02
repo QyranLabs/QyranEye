@@ -137,6 +137,30 @@ def merge_duplicates(xyxy, conf, ios_thresh):
     return np.array(keep, dtype=int)
 
 
+_det2_models = {}
+
+
+def second_detector(cfg):
+    """Второй детектор из настройки model2 (или None, если её нет). Грузится один раз."""
+    p = getattr(cfg, "model2", None)
+    if not p:
+        return None
+    p = str(resolve(cfg, p))
+    if p not in _det2_models:
+        _det2_models[p] = YOLO(p)
+    return _det2_models[p]
+
+
+def max_ios(box, boxes):
+    """Наибольшее пересечение рамки box с рамками boxes, делённое на площадь меньшей из двух."""
+    b = np.asarray(boxes, dtype=np.float32).reshape(-1, 4)
+    iw = np.minimum(box[2], b[:, 2]) - np.maximum(box[0], b[:, 0])
+    ih = np.minimum(box[3], b[:, 3]) - np.maximum(box[1], b[:, 1])
+    inter = np.clip(iw, 0, None) * np.clip(ih, 0, None)
+    area = np.minimum((box[2] - box[0]) * (box[3] - box[1]), (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1]))
+    return float((inter / np.maximum(area, 1e-6)).max())
+
+
 def detect(model, frame, cfg, low_conf):
     """Найти людей на кадре (весь кадр или по кускам)."""
     args = dict(conf=low_conf, device=cfg.device, classes=[0], verbose=False)
@@ -154,6 +178,20 @@ def detect(model, frame, cfg, low_conf):
         keep = merge_duplicates(xyxy, conf, cfg.tiles.merge_ios)
         xyxy, conf = xyxy[keep], conf[keep]
         kpts = None if kpts is None else kpts[keep]
+
+    m2 = second_detector(cfg)
+    if m2 is not None:
+        # Второй детектор (model2) только ДОБАВЛЯЕТ людей, которых не нашёл первый: его рамка берётся, если она
+        # почти не пересекается с рамками первого (пересечение / меньшая площадь <= model2_ios). Когда оба нашли
+        # одного человека, остаётся рамка первого (у дообученного на кадрах сверху рамки бывают по части тела).
+        xy2, cf2, _ = _from_result(m2.predict(frame, imgsz=getattr(cfg, "model2_imgsz", cfg.imgsz), **args)[0])
+        if len(xy2):
+            add = [i for i in range(len(xy2)) if not len(xyxy) or max_ios(xy2[i], xyxy) <= cfg.model2_ios]
+            if add:
+                xyxy = np.concatenate([np.asarray(xyxy, dtype=np.float32).reshape(-1, 4), xy2[add]])
+                conf = np.concatenate([np.asarray(conf, dtype=np.float32).reshape(-1), cf2[add]])
+                if kpts is not None:   # у рамок второго детектора точек тела нет
+                    kpts = np.concatenate([kpts, np.zeros((len(add),) + kpts.shape[1:], dtype=kpts.dtype)])
 
     det = Detections(xyxy, conf, kpts)
     # слишком мелкие рамки — шум
@@ -315,9 +353,53 @@ def crop_keypoints(kp_model, frame, boxes, cfg):
     return out
 
 
+_assist_models = {}
+
+
+def assist_detect(det, frame, cfg, low_conf, prev_boxes):
+    """Помощник (assist_model, например обычный YOLO26s) запускается ТОЛЬКО на кадрах, где основной детектор
+    потерял крупного человека с прошлого кадра (длинная сторона >= assist_min_px) или дал по нему рамку меньше
+    половины прежней (часть тела). Тогда рамки помощника заменяют пересекающиеся рамки основного, а остальные
+    добавляются. На обычных кадрах цена — только основной детектор."""
+    path = getattr(cfg, "assist_model", None)
+    if not path or not prev_boxes:
+        return det
+    need = False
+    for pb in prev_boxes:
+        if max(pb[2] - pb[0], pb[3] - pb[1]) < cfg.assist_min_px:
+            continue
+        pa = (pb[2] - pb[0]) * (pb[3] - pb[1])
+        ok = False
+        for b in det.xyxy:
+            if max_ios(np.asarray(pb, dtype=np.float32), b[None]) > 0.5 and (b[2] - b[0]) * (b[3] - b[1]) >= 0.5 * pa:
+                ok = True
+                break
+        if not ok:
+            need = True
+            break
+    if not need:
+        return det
+    path = str(resolve(cfg, path))
+    if path not in _assist_models:
+        _assist_models[path] = YOLO(path)
+    args = dict(conf=low_conf, device=cfg.device, classes=[0], verbose=False)
+    xa, ca, _ = _from_result(_assist_models[path].predict(frame, imgsz=getattr(cfg, "assist_imgsz", cfg.imgsz), **args)[0])
+    if not len(xa):
+        return det
+    keep = [i for i in range(len(det.conf)) if max_ios(det.xyxy[i], xa) <= cfg.model2_ios]
+    xyxy = np.concatenate([det.xyxy[keep], xa])
+    conf = np.concatenate([det.conf[keep], ca])
+    kpts = None if det.kpts is None else np.concatenate(
+        [det.kpts[keep], np.zeros((len(xa),) + det.kpts.shape[1:], dtype=det.kpts.dtype)])
+    out = Detections(xyxy, conf, kpts)
+    size = np.maximum(out.xyxy[:, 2] - out.xyxy[:, 0], out.xyxy[:, 3] - out.xyxy[:, 1])
+    return out[size >= cfg.min_person_px]
+
+
 def find_people(model, tracker, frame, cfg, low_conf, pose_model=None, kp_model=None):
     """Детекция + трекинг одного кадра -> список (track_id, рамка, точки тела|None[, ответ сети позы])."""
     det = detect(model, frame, cfg, low_conf)
+    det = assist_detect(det, frame, cfg, low_conf, getattr(tracker, "_prev_boxes", None))
     people = []
     for row in tracker.update(det, frame):           # строки: x1 y1 x2 y2 id score cls idx
         tid, di = int(row[4]), int(row[7])
@@ -329,6 +411,7 @@ def find_people(model, tracker, frame, cfg, low_conf, pose_model=None, kp_model=
     if pose_model is not None:
         probs = pose_probs(pose_model, frame, [p[1] for p in people], cfg)
         people = [(*p, pr) for p, pr in zip(people, probs)]
+    tracker._prev_boxes = [p[1] for p in people]     # для assist_detect на следующем кадре
     return people
 
 

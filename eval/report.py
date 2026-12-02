@@ -112,9 +112,15 @@ def main():
     ap.add_argument("--set", action="append", default=[], help="ключ=значение поверх config.yaml (для «что если»)")
     ap.add_argument("--net", choices=["main", "extra"], default="main",
                     help="ответы какой сети брать из записи (Okutama: main = v1, extra = v2)")
+    ap.add_argument("--inputs", help="другая папка записанных входов (например, записанных с другим детектором); "
+                                     "точки тела тогда берутся только из самих записей, результаты — в <папка>_report")
     a = ap.parse_args()
-    global NET, FORCE_VIEW
+    global NET, FORCE_VIEW, INPUTS, KEYPOINTS, OUT
     NET = a.net
+    if a.inputs:
+        INPUTS = Path(a.inputs).resolve()
+        KEYPOINTS = INPUTS / "_no_separate_keypoints"
+        OUT = INPUTS.parent / (INPUTS.name + "_report")
     cfg = load_config(PROJECT / "config.yaml")
     for kv in a.set:
         k, v = kv.split("=", 1)
@@ -124,7 +130,7 @@ def main():
             FORCE_VIEW = v
     commit = subprocess.run(["git", "-C", str(PROJECT), "describe", "--always", "--dirty"],
                             capture_output=True, text=True).stdout.strip()
-    extra = a.set + ([f"сеть {a.net}"] if a.net != "main" else [])
+    extra = a.set + ([f"сеть {a.net}"] if a.net != "main" else []) + ([f"входы {a.inputs}"] if a.inputs else [])
     L = [f"# QyranEye — отчёт `eval/report.py` (версия {commit}{'; ' + ', '.join(extra) if extra else ''})", ""]
     ok_all = True
 
