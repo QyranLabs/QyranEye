@@ -549,15 +549,15 @@ def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
         checks_csv = out_dir / f"{path.stem}_checks.csv"
         checks_partial = out_dir / f"{path.stem}_checks.partial.csv"
         if complete:
-            write_csv(out_csv, path.name, monitor.events, fps, scale, monitor.view)
-            write_checks_csv(checks_csv, path.name, monitor.checks, scale)
+            write_csv(out_csv, path.name, monitor.events, fps, scale, monitor.view, (w0, h0))
+            write_checks_csv(checks_csv, path.name, monitor.checks, scale, (w0, h0))
             partial.unlink(missing_ok=True)
             checks_partial.unlink(missing_ok=True)
         else:
             out_csv.unlink(missing_ok=True)
             checks_csv.unlink(missing_ok=True)
-            write_csv(partial, path.name, monitor.events, fps, scale, monitor.view)
-            write_checks_csv(checks_partial, path.name, monitor.checks, scale)
+            write_csv(partial, path.name, monitor.events, fps, scale, monitor.view, (w0, h0))
+            write_checks_csv(checks_partial, path.name, monitor.checks, scale, (w0, h0))
             print(f"  ВНИМАНИЕ: обработка прервана на кадре {idx} из {total}, тревоги до этого места -> {partial}")
 
     took = time.time() - t_start
@@ -571,24 +571,24 @@ def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
     return monitor.events
 
 
-def write_checks_csv(path, video_name, checks, scale):
+def write_checks_csv(path, video_name, checks, scale, src_size=("", "")):
     """Сигналы «лежит без движения» (CHECK): не тревоги, а просьба оператору посмотреть."""
     with open(path, "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=["video", "track_id", "earlier_ids", "check_s", "check_time", "state",
-                                           "x1", "y1", "x2", "y2"])
+                                           "x1", "y1", "x2", "y2", "src_w", "src_h"])
         wr.writeheader()
         for e in checks:
             x1, y1, x2, y2 = (round(v / scale) for v in e["box"])
             wr.writerow({"video": video_name, "track_id": e["track_id"], "earlier_ids": e["earlier_ids"],
                          "check_s": e["check_s"], "check_time": fmt_time(e["check_s"]), "state": e["state"],
-                         "x1": x1, "y1": y1, "x2": x2, "y2": y2})
+                         "x1": x1, "y1": y1, "x2": x2, "y2": y2, "src_w": src_size[0], "src_h": src_size[1]})
 
 
-def write_csv(path, video_name, events, fps, scale, view):
-    """Одна строка на тревогу. Координаты рамки — в пикселях ИСХОДНОГО видео."""
+def write_csv(path, video_name, events, fps, scale, view, src_size=("", "")):
+    """Одна строка на тревогу. Координаты рамки — в пикселях ИСХОДНОГО видео (его размер — src_w x src_h)."""
     cols = ["video", "camera_view", "track_id", "earlier_ids", "fall_start_s", "fall_start_time",
             "alarm_s", "alarm_time", "alarm_frame", "transition_s", "fall_speed", "down_share", "speed", "recovered_s",
-            "x1", "y1", "x2", "y2"]
+            "x1", "y1", "x2", "y2", "src_w", "src_h"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=cols)
         wr.writeheader()
@@ -603,6 +603,7 @@ def write_csv(path, video_name, events, fps, scale, view):
                 "fall_speed": e.get("fall_speed", ""),
                 "down_share": e["down_share"], "speed": e["speed"],
                 "recovered_s": e["recovered_s"], "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+                "src_w": src_size[0], "src_h": src_size[1],
             })
 
 
