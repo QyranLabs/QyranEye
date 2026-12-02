@@ -30,3 +30,6 @@ runs/
 
 # Сайт conrad.qyraneye.space (Cloudflare Pages): его видео храним в git
 !site/assets/**/*.mp4
+
+# Статьи для команды храним в git
+!docs/papers/*.pdf
