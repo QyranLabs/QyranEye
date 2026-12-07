@@ -22,7 +22,8 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 ## Checks (run after any logic change; all fast, no detector)
 - `.venv/bin/python tests/test_fall_logic.py` — 60 scenarios; known failures N4 and SIT3 (sitting, legs out, no keypoints → FALL).
 - `.venv/bin/python eval/report.py` (+ `--inputs eval_results/inputs_assist`) — 84 real clips from recorded inputs:
-  must be 0 false alarms and the snow fall alarm at ~21 s (CHECK: 4 still + 2 lost).
+  must be 0 false alarms and the snow fall alarm at ~21 s (CHECK: 4 still + 2 lost). With `inputs_assist` (old
+  recording, fine-tuned detector) there is 1 false alarm (2.1.4 #43, 11.2 s) — already there before the Dec 2026 audit.
 - `.venv/bin/python eval/synthetic_falls.py config.yaml eval_results/syn_old` — OmniFall synthetic (AI-generated):
   oblique flagged falls 32/90, lie_down 10/84. `eval/probe_fall_signals.py` logs fall-vs-lie signals.
 - `.venv/bin/python eval/web_check.py` — 17 web clips (YouTube CCTV/doorbell falls, Pexels drone-from-above lying/sitting),
