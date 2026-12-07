@@ -545,13 +545,14 @@ def write_checks_csv(path, video_name, checks, scale, src_size=("", "")):
     """Сигналы «лежит без движения» (CHECK): не тревоги, а просьба оператору посмотреть."""
     with open(path, "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=["video", "track_id", "earlier_ids", "check_s", "check_time", "state",
-                                           "x1", "y1", "x2", "y2", "src_w", "src_h"])
+                                           "x1", "y1", "x2", "y2", "src_w", "src_h", "reason"])
         wr.writeheader()
         for e in checks:
             x1, y1, x2, y2 = (round(v / scale) for v in e["box"])
             wr.writerow({"video": video_name, "track_id": e["track_id"], "earlier_ids": e["earlier_ids"],
                          "check_s": e["check_s"], "check_time": fmt_time(e["check_s"]), "state": e["state"],
-                         "x1": x1, "y1": y1, "x2": x2, "y2": y2, "src_w": src_size[0], "src_h": src_size[1]})
+                         "x1": x1, "y1": y1, "x2": x2, "y2": y2, "src_w": src_size[0], "src_h": src_size[1],
+                         "reason": e.get("reason", "still")})
 
 
 def write_csv(path, video_name, events, fps, scale, view, src_size=("", "")):

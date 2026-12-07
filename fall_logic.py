@@ -38,6 +38,8 @@
        FALL?/FALL/LYING --(стоит recover_s подряд)----> UP
        LYING/FALL? --(видели лежащим и неподвижным still_check_s)--> сигнал CHECK оператору (не тревога, отдельный CSV):
            человек мог упасть медленно или лечь и потерять сознание — пусть посмотрит человек
+       FALL? --(still_check_s без решения: видели урывками)---------> CHECK (reason partly)
+       FALL? --(лежал >= lost_seen_min_s и пропал дольше inherit_s, номер не перешёл)--> CHECK (reason lost)
        LYING --(recover_s подряд стоит или идёт: поза переходная и скорость > still_speed_max)--> UP
   Дрон летит, снижается или приближает: прошлые положения и размеры людей пересчитываются
   по сдвигу и масштабу кадра (warp), чтобы скорость, эталон «стоя» и перенос истории на новый
@@ -183,6 +185,7 @@ class FallMonitor:
             tr.zone = self._vote(tr.votes, tr.raw_zone, t)
             self._step(tr, t)
             self._still_check(tr, t)
+            self._partly_check(tr, t)
 
             # эталон формы пополняем, только когда человек уверенно стоит, поза в этом кадре видна
             # и рамка сама по себе похожа на стоящего — иначе эталон «уползает» (медленная смена
@@ -191,6 +194,14 @@ class FallMonitor:
                 tr.aspects.append(self._aspect(box))
                 tr.longs.append(max(box[2] - box[0], box[3] - box[1]))
             visible.append(tr)
+
+        # FALL? и пропал (детектор потерял лежащего, номер никому не перешёл) — просим оператора посмотреть
+        # (только если лежащим его видели lost_seen_min_s: иначе это мелькающие рамки)
+        lost_min = getattr(self.cfg, "lost_seen_min_s", 0)
+        for tr in self.tracks.values():
+            if tr.tid not in current and tr.state == FALLING and not tr.checked and tr.zone == DOWN and lost_min \
+                    and tr.last_seen - tr.down_since >= lost_min and t - tr.last_seen > self.cfg.inherit_s:
+                self._add_check(tr, t, "lost")
 
         # забываем тех, кого давно нет
         for tid in [k for k, v in self.tracks.items() if t - v.last_seen > self.cfg.forget_s]:
@@ -454,9 +465,19 @@ class FallMonitor:
         speeds = [v for _, _, v in tr.still if v is not None]
         if down >= c.alarm_down_share * n * self.analysis_fps and len(speeds) >= 3 \
                 and median(speeds) <= c.still_speed_max:
-            tr.checked = True
-            self.checks.append({"track_id": tr.tid, "check_s": round(t, 2), "box": tr.box,
-                                "state": tr.state, "earlier_ids": " ".join(map(str, tr.earlier_ids))})
+            self._add_check(tr, t, "still")
+
+    def _partly_check(self, tr, t):
+        """FALL? длится still_check_s, а решения нет: человека видно урывками (меньше alarm_down_share кадров),
+        поэтому ни FALL, ни CHECK «лежит без движения» не наберутся. Просим оператора посмотреть."""
+        n = getattr(self.cfg, "still_check_s", 0)
+        if n and tr.state == FALLING and not tr.checked and t - tr.down_since >= n:
+            self._add_check(tr, t, "partly")
+
+    def _add_check(self, tr, t, reason):
+        tr.checked = True
+        self.checks.append({"track_id": tr.tid, "check_s": round(t, 2), "box": tr.box, "state": tr.state,
+                            "earlier_ids": " ".join(map(str, tr.earlier_ids)), "reason": reason})
 
     def _check_alarm(self, tr, t, z):
         """Тревога, только если человек действительно лежал всё это время и не перемещался.

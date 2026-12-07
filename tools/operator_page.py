@@ -127,7 +127,9 @@ def main():
             else:
                 t = t0 = float(r["check_s"])
                 before, now = None, pictures(cap, t, box, (0, 200, 255))
-                info = [f"лежит без движения, сигнал в {r['check_time']}", f"состояние {r['state']}"]
+                what = {"partly": "быстро упал, дальше виден урывками", "lost": "быстро упал и пропал из виду"}
+                info = [f"{what.get(r.get('reason'), 'лежит без движения')}, сигнал в {r['check_time']}",
+                        f"состояние {r['state']}"]
             items.append(dict(kind=r["kind"], video=name, marked=marked.name, t=t, t0=t0, tid=r["track_id"],
                               before=before, now=now, info=info))
         cap.release()

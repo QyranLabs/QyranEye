@@ -197,7 +197,7 @@ def check_case(name, timeline, expect_checks, expect_alarms=0, secs=25):
         t = i / FPS; item = timeline(t)
         m.update(t, [item] if item else [])
     ok = len(m.checks) == expect_checks and len(m.events) == expect_alarms
-    print(f"{'OK ' if ok else 'FAIL'} {name}: CHECK {[c['check_s'] for c in m.checks]}, тревог {len(m.events)}")
+    print(f"{'OK ' if ok else 'FAIL'} {name}: CHECK {[(c['check_s'], c['reason']) for c in m.checks]}, тревог {len(m.events)}")
     if not ok: fails.append(name)
 # C1: лёг медленно (3 с) и не двигается -> тревоги нет, но через still_check_s — один CHECK
 check_case("C1 лёг медленно и лежит -> CHECK, без тревоги", lambda t: (1, ob(ramp(t, 3, 3, 5, 85)), kpts_for(ramp(t, 3, 3, 5, 85))), 1)
@@ -209,6 +209,19 @@ check_case("C2 лежит и ползёт -> без CHECK",
 check_case("C3 упал и лежит -> тревога, CHECK не дублирует", lambda t: (1, STAND if t < 3.3 else LIE, None), 0, 1)
 # C4: сидит 20 с (рамка как у стоящего) -> ничего
 check_case("C4 сидит -> без CHECK", lambda t: (1, STAND, None), 0)
+# C5: упал быстро, дальше виден урывками (0.7 с из каждых 2 с нет) -> FALL не набирается, но CHECK partly
+check_case("C5 упал, виден урывками -> CHECK partly",
+           lambda t: None if t > 4 and t % 2 < 0.7 else (1, STAND if t < 3.3 else LIE, None), 1)
+# C6: упал быстро и сразу пропал (детектор потерял лежащего) -> CHECK lost
+check_case("C6 упал, лежал 3 с и пропал -> CHECK lost", lambda t: None if t > 6.5 else (1, STAND if t < 3.3 else LIE, None), 1)
+# C6b: упал и пропал почти сразу (< lost_seen_min_s) -> ничего: так выглядят и мелькающие ложные рамки
+check_case("C6b упал и сразу пропал -> без CHECK", lambda t: None if t > 4 else (1, STAND if t < 3.3 else LIE, None), 0)
+# C7: споткнулся, встал и ушёл из кадра -> ничего (пропал стоящим)
+check_case("C7 споткнулся, встал, ушёл -> без CHECK",
+           lambda t: None if t > 6 else (1, LIE if 3.3 <= t < 4 else STAND, None), 0)
+# C8: упал, пропал на 2.5 с и вернулся с новым номером -> CHECK lost (рано), потом CHECK лежит без движения
+check_case("C8 упал, сразу пропал 2.5 с, новый номер -> только CHECK still (позже)",
+           lambda t: None if 3.6 < t < 6.1 else (1 if t < 4 else 2, STAND if t < 3.3 else LIE, None), 1)
 
 # ---------------- ПРОВЕРКА ПЕРЕД ТРЕВОГОЙ, КРАЙ КАДРА, ДВИЖЕНИЕ ДРОНА ----------------
 print("=== проверка перед тревогой ===")
