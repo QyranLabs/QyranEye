@@ -20,7 +20,7 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 - Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history.
 
 ## Checks (run after any logic change; all fast, no detector)
-- `.venv/bin/python tests/test_fall_logic.py` — 56 scenarios; only known failure N4.
+- `.venv/bin/python tests/test_fall_logic.py` — 59 scenarios; known failures N4 and SIT3 (sitting, legs out, no keypoints → FALL).
 - `.venv/bin/python eval/report.py` (+ `--inputs eval_results/inputs_assist`) — 84 real clips from recorded inputs:
   must be 0 false alarms and the snow fall alarm at ~21 s (CHECK: 4 still + 2 lost).
 - `.venv/bin/python eval/synthetic_falls.py config.yaml eval_results/syn_old` — OmniFall synthetic (AI-generated):
