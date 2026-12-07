@@ -603,3 +603,7 @@ def process_source(source, config_path, view=None):
         except StopRequested:
             print(f"Остановлено: не обработано видео: {len(videos) - i}")
             break
+        except Exception as e:                      # один битый файл не должен останавливать всю папку
+            if len(videos) == 1:
+                raise
+            print(f"  ОШИБКА при обработке {v.name}: {type(e).__name__}: {e} — переходим к следующему")
