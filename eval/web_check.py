@@ -70,6 +70,29 @@ def check(outcome, expect):
             "not_silent": fallq or alarm or check_, "no_alarm": not alarm, "any": None}[expect]
 
 
+def ice(cfg, tmp):
+    """Ролик с ~29 падениями на льду (eval/sets/web_ice.csv): падение «отмечено», если FALL?/FALL начался
+    за 2 с до — 3 с после размеченного момента. Остальные начала FALL? — лишние."""
+    f = INPUTS / "oblique/ice_falls_compilation.inputs.jsonl"
+    if not f.exists():
+        return []
+    _, events, checks, _, _ = report.run_clip(cfg, "web", f, tmp)
+    prev, starts = {}, []
+    for x in map(json.loads, open(tmp / "logs/ice_falls_compilation.jsonl")):
+        for p in x["p"]:
+            if p[2] in ("FALL?", "FALL") and prev.get(p[0]) not in ("FALL?", "FALL"):
+                starts.append(x["t"])
+            prev[p[0]] = p[2]
+    labels = list(csv.DictReader(open(PROJECT / "eval/sets/web_ice.csv")))
+    hit = [any(float(r["fall_s"]) - 2 <= t <= float(r["fall_s"]) + 3 for t in starts) for r in labels]
+    extra = [t for t in starts if not any(float(r["fall_s"]) - 2 <= t <= float(r["fall_s"]) + 3 for r in labels)]
+    long_ = [h for h, r in zip(hit, labels) if float(r["down_s"]) >= 3]
+    return ["", f"Падения на льду (уличная камера, {len(labels)} падений, почти все лежат 1–4 с): "
+                f"отмечено FALL?/FALL {sum(hit)} из {len(labels)}; из лежавших ≥ 3 с — {sum(long_)} из {len(long_)}; "
+                f"лишних начал FALL? {len(extra)} ({', '.join(f'{t:.0f}' for t in extra)}); "
+                f"тревог FALL {len(events)}; CHECK {len(checks)}."]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--config", default="config.yaml")
@@ -106,6 +129,7 @@ def main():
                      f'{"" if fq is None else f"{fq:.1f}"} | {al} | '
                      f'{len(checks)} | {"—" if res is None else "ДА" if res else "НЕТ"} |')
     lines += ["", f"Совпало с ожиданием: {ok} из {ok + bad} (без «any»)."]
+    lines += ice(cfg, tmp)
     text = "\n".join(lines)
     print(text)
     if a.md:
