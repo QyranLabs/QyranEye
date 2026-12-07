@@ -235,6 +235,14 @@ check_case("C7 споткнулся, встал, ушёл -> без CHECK",
 check_case("C8 упал, сразу пропал 2.5 с, новый номер -> только CHECK still (позже)",
            lambda t: None if 3.6 < t < 6.1 else (1 if t < 4 else 2, STAND if t < 3.3 else LIE, None), 1)
 
+# C9: сверху упал (= быстро лёг), флаг nadir_fall_as_check -> вместо тревоги CHECK nadir; без флага — тревога (N1)
+m9 = FallMonitor(cfg_with(camera_view="nadir", nadir_fall_as_check=True), FPS)
+for i in range(int(20 * FPS)):
+    m9.update(i / FPS, [(1, nad(i / FPS, 3, .5, 32, 95), None)])
+ok9 = len(m9.events) == 0 and [c["reason"] for c in m9.checks] == ["nadir"]
+print(f"{'OK ' if ok9 else 'FAIL'} C9 сверху упал, nadir_fall_as_check -> CHECK nadir: CHECK {[(c['check_s'], c['reason']) for c in m9.checks]}, тревог {len(m9.events)}")
+if not ok9: fails.append("C9 сверху упал, nadir_fall_as_check -> CHECK nadir")
+
 # ---------------- ПРОВЕРКА ПЕРЕД ТРЕВОГОЙ, КРАЙ КАДРА, ДВИЖЕНИЕ ДРОНА ----------------
 print("=== проверка перед тревогой ===")
 def loop(name, frame_fn, expect_alarms, expect_state=None, view="oblique", secs=20, frame_size=None):

@@ -40,6 +40,7 @@
            человек мог упасть медленно или лечь и потерять сознание — пусть посмотрит человек
        FALL? --(still_check_s без решения: видели урывками)---------> CHECK (reason partly)
        FALL? --(лежал >= lost_seen_min_s и пропал дольше inherit_s, номер не перешёл)--> CHECK (reason lost)
+       FALL? --(сверху, nadir_fall_as_check: true — вместо тревоги)-----> CHECK (reason nadir)
        LYING --(recover_s подряд стоит или идёт: поза переходная и скорость > still_speed_max)--> UP
   Дрон летит, снижается или приближает: прошлые положения и размеры людей пересчитываются
   по сдвигу и масштабу кадра (warp), чтобы скорость, эталон «стоя» и перенос истории на новый
@@ -506,6 +507,12 @@ class FallMonitor:
             tr.state = LYING if z == DOWN else UPRIGHT
             if tr.state == UPRIGHT:
                 tr.down_since = None
+        elif z == DOWN and seen_enough and self.view == NADIR and getattr(c, "nadir_fall_as_check", False):
+            # сверху стоящего от лежащего по рамке не отличить (быстро легла на коврик = «упала»):
+            # вместо тревоги — CHECK, оператор посмотрит сам (выключено по умолчанию)
+            tr.event = None
+            tr.state = LYING
+            self._add_check(tr, t, "nadir")
         elif z == DOWN and seen_enough:
             tr.state = FALLEN                           # лежит и не двигается -> тревога
             tr.event.update(alarm_s=round(t, 2), box=tr.box,
