@@ -25,9 +25,6 @@ def parse(v):
     return v
 
 
-NET = "main"   # main — ответы сети из config.yaml при записи; extra — второй сети (EXTRA_POSE_MODEL)
-
-
 def run(cfg, indir, outdir, fps=29.97, stride=2):
     outdir.mkdir(parents=True, exist_ok=True)
     total_alarms = 0
@@ -41,10 +38,8 @@ def run(cfg, indir, outdir, fps=29.97, stride=2):
         (outdir / "logs").mkdir(parents=True, exist_ok=True)
         with open(outdir / "logs" / f"{stem}.jsonl", "w") as out:
             for rec in lines[1:]:
-                k = 3 if (NET == "extra" and len(rec["people"]) and len(rec["people"][0]) > 3) else 2
                 # p[4] — точки тела (в записях до появления crop_keypoints их нет: тогда только форма рамки)
-                people = [(p[0], tuple(p[1]), p[4] if len(p) > 4 else None) + ((p[k],) if p[k] is not None else ())
-                          for p in rec["people"]]
+                people = [(p[0], tuple(p[1]), p[4] if len(p) > 4 else None) for p in rec["people"]]
                 vis = mon.update(rec["t"], people, rec["warp"])
                 out.write(json.dumps({"t": rec["t"], "p": [[tr.tid, list(tr.box), tr.state, tr.raw_zone, tr.zone, tr.cue]
                                                            for tr in vis]}) + "\n")
@@ -66,8 +61,5 @@ if __name__ == "__main__":
     cfg = load_config(cfg_path)
     for kv in sys.argv[4:]:
         k, v = kv.split("=", 1)
-        if k == "net":
-            NET = v               # net=extra — взять ответы второй сети
-        else:
-            setattr(cfg, k, parse(v))
+        setattr(cfg, k, parse(v))
     print("тревог:", run(cfg, indir, outdir))

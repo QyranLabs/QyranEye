@@ -2,19 +2,16 @@
 
 Прогоняет ТЕКУЩУЮ логику (fall_logic.py + config.yaml) по записанным входам
 (eval/record_inputs.py: рамки, номера людей, сдвиг камеры, ракурс) и точкам тела.
-Детектор и нейросети не запускаются, поэтому весь отчёт — 10–40 секунд.
+Детектор не запускается, поэтому весь отчёт — 10–40 секунд.
 
     .venv/bin/python eval/report.py                    # таблица в терминал
     .venv/bin/python eval/report.py --md docs/report.md   # и в файл
     .venv/bin/python eval/report.py --set lying_alarm_s=5.0   # «что если» (config.yaml не меняется)
-    .venv/bin/python eval/report.py --set pose_mode=hybrid --net extra   # режим с нейросетью v2
-    .venv/bin/python eval/report.py --set pose_mode=classifier --set pose_upright_max=0.3   # сеть v1
 
 Что нужно на диске (в git не хранится, см. README «Данные»):
   eval_results/inputs/<набор>/*.inputs.jsonl  — записанные входы;
   eval_results/keypoints/<набор>__<ролик>.json — точки тела на вырезках (если их нет во входах);
   разметка и видео Okutama (пути в eval/sets/*.csv; из видео берётся только размер кадра).
-Ответы нейросетей позы — те, что записаны во входах: в записях Okutama «main» — сеть v1, «extra» — сеть v2.
 Ракурс каждого ролика — тот, что выбрал при записи авто-ракурс (для MOD20 — заданный вручную); для ясных
 роликов он совпадает с тем, что видно глазами (проверено 25.11.2026). --set camera_view=... задаёт всем один ракурс.
 Если каких-то записей нет, отчёт пишет это и НЕ говорит «все проверки пройдены».
@@ -63,7 +60,6 @@ def load_kp(set_name, stem):
     return out
 
 
-NET = "main"     # чьи ответы сети брать из записи: main (p[2]) или extra (p[3])
 FORCE_VIEW = None
 
 
@@ -85,8 +81,7 @@ def run_clip(cfg, set_name, f, out_dir):
             people = []
             for p in r["people"]:
                 kpt = p[4] if len(p) > 4 and p[4] is not None else ks.get(p[0])
-                net = p[3 if NET == "extra" else 2] if len(p) > (3 if NET == "extra" else 2) else None
-                people.append((p[0], tuple(p[1]), kpt) + ((net,) if net is not None else ()))
+                people.append((p[0], tuple(p[1]), kpt))
             vis = mon.update(r["t"], people, r["warp"])
             states.update(tr.state for tr in vis)
             log.write(json.dumps({"t": r["t"], "p": [[tr.tid, list(tr.box), tr.state, tr.raw_zone, tr.zone, tr.cue]
@@ -110,13 +105,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--md", help="сохранить отчёт в файл (Markdown)")
     ap.add_argument("--set", action="append", default=[], help="ключ=значение поверх config.yaml (для «что если»)")
-    ap.add_argument("--net", choices=["main", "extra"], default="main",
-                    help="ответы какой сети брать из записи (Okutama: main = v1, extra = v2)")
     ap.add_argument("--inputs", help="другая папка записанных входов (например, записанных с другим детектором); "
                                      "точки тела тогда берутся только из самих записей, результаты — в <папка>_report")
     a = ap.parse_args()
-    global NET, FORCE_VIEW, INPUTS, KEYPOINTS, OUT
-    NET = a.net
+    global FORCE_VIEW, INPUTS, KEYPOINTS, OUT
     if a.inputs:
         INPUTS = Path(a.inputs).resolve()
         KEYPOINTS = INPUTS / "_no_separate_keypoints"
@@ -130,7 +122,7 @@ def main():
             FORCE_VIEW = v
     commit = subprocess.run(["git", "-C", str(PROJECT), "describe", "--always", "--dirty"],
                             capture_output=True, text=True).stdout.strip()
-    extra = a.set + ([f"сеть {a.net}"] if a.net != "main" else []) + ([f"входы {a.inputs}"] if a.inputs else [])
+    extra = a.set + ([f"входы {a.inputs}"] if a.inputs else [])
     L = [f"# QyranEye — отчёт `eval/report.py` (версия {commit}{'; ' + ', '.join(extra) if extra else ''})", ""]
     ok_all = True
 

@@ -13,15 +13,8 @@
      первого человека, каждый человек голосует своей медианой ширина/высота:
      сверху стоящие люди — «пятна» (~1), под углом — узкие высокие рамки (~0.5).
      Пока ракурс не ясен, выводов не делаем.
-  1. ПОЗА В ЭТОМ КАДРЕ -> одна из зон UP / MID / DOWN (функция classify):
-     РЕЖИМ (pose_mode):
-       geometry   — только правила по форме рамки (ниже);
-       classifier — только нейросеть позы (вероятность «лежит» по картинке человека);
-       hybrid     — правила + сеть: сеть отменяет ложное «лежит» правил (человек с сумкой)
-                    и добавляет «лежит», если уверена, но FALL? запускает только быстрая
-                    смена ФОРМЫ рамки; «не человек» (сумка, стул) -> выводов нет;
-                    тревога — только если сеть тоже говорила «лежит».
-     ПРАВИЛА ПО ФОРМЕ РАМКИ:
+  1. ПОЗА В ЭТОМ КАДРЕ -> одна из зон UP / MID / DOWN (функция classify), по форме рамки
+     и точкам тела. (Режимы с нейросетью позы проиграли этим правилам и удалены, см. README.)
      ПОД УГЛОМ:
        - если человек крупный и видны плечи и бёдра: угол туловища к вертикали кадра;
        - иначе: насколько рамка стала «шире», чем была у этого же человека стоя;
@@ -31,15 +24,13 @@
          и рост длинной стороны по сравнению с этим же человеком стоя;
        - пока эталона нет: только вытянутость.
   2. СГЛАЖИВАНИЕ: зона по большинству голосов за vote_window_s (чтобы один
-     шумный кадр не считался падением). Кадры, где позу не понять (рамка у края кадра,
-     «не человек»), не голосуют; если позу не понять за всё окно — зона None, и автомат
+     шумный кадр не считался падением). Кадры, где позу не понять (рамка у края кадра),
+     не голосуют; если позу не понять за всё окно — зона None, и автомат
      ждёт: ни падения, ни тревоги, пока человека снова не будет видно.
   3. КОНЕЧНЫЙ АВТОМАТ (метод _step):
        UP --(перешёл в DOWN быстро)--------------------> FALL?  (жёлтый)
            «быстро»: есть точки тела — плечи сдвинулись относительно щиколоток со скоростью
            >= fall_speed_min ростов в секунду; точек нет — переход короче fall_transition_s
-           (в hybrid переход считается по ФОРМЕ рамки; сеть может согласиться с формой
-           позже не больше чем на pose_net_lying_s)
        UP --(перешёл в DOWN медленнее)----------------> LYING  (просто лёг, без тревоги)
        FALL? --(через lying_alarm_s: ВИДЕЛИ лежащим >= alarm_down_share всех кадров этого времени, лежит сейчас
                 и не перемещается быстрее still_speed_max)--> FALL (красный, событие в CSV)
@@ -47,8 +38,7 @@
        FALL?/FALL/LYING --(стоит recover_s подряд)----> UP
        LYING/FALL? --(видели лежащим и неподвижным still_check_s)--> сигнал CHECK оператору (не тревога, отдельный CSV):
            человек мог упасть медленно или лечь и потерять сознание — пусть посмотрит человек
-       LYING --(recover_s подряд стоит или идёт: поза переходная и скорость > still_speed_max;
-              в режиме classifier — только стоит)--> UP
+       LYING --(recover_s подряд стоит или идёт: поза переходная и скорость > still_speed_max)--> UP
   Дрон летит, снижается или приближает: прошлые положения и размеры людей пересчитываются
   по сдвигу и масштабу кадра (warp), чтобы скорость, эталон «стоя» и перенос истории на новый
   номер человека (_inherit) не сбивались.
@@ -128,16 +118,8 @@ class Track:
     speed: float | None = None           # скорость в длинах тела / с (с поправкой на движение дрона)
     wait_votes: dict = field(default_factory=dict)   # зоны за время ожидания тревоги (FALL?)
     wait_speeds: list = field(default_factory=list)  # скорости за время ожидания тревоги
-    wait_net: list = field(default_factory=list)     # hybrid: «лежит» ли по сети за время ожидания
     wait_down_t: deque = field(default_factory=deque)  # когда видели лежащим за последние lying_alarm_s (FALL?)
-    geo_votes: deque = field(default_factory=deque)  # hybrid: голоса правил по форме (отдельно)
-    geo_zone: str | None = None                      # hybrid: сглаженная зона только по форме
-    geo_raw: str | None = None
-    geo_up_t: float | None = None                    # hybrid: когда форма последний раз «стоит»...
-    geo_down_t: float | None = None                  # ...и когда после этого стала «лежит»
-    p_lying: float | None = None                     # ответ сети в этом кадре
     reach: deque = field(default_factory=deque)      # (t, dx, dy): плечи относительно щиколоток, по точкам тела
-    net_down_since: float | None = None              # hybrid: с какого момента «лежит» только по сети
 
     def __post_init__(self):
         self.aspects = deque(maxlen=self.baseline_len)
@@ -162,8 +144,8 @@ class FallMonitor:
         self.fall_win_s = getattr(cfg, "fall_speed_window_s", 0.3)
         self.fall_back_s = getattr(cfg, "fall_speed_back_s", 1.5)
 
-        if cfg.pose_mode not in ("classifier", "geometry", "hybrid"):
-            raise ValueError(f"pose_mode: ожидается geometry, classifier или hybrid, а не {cfg.pose_mode!r}")
+        if getattr(cfg, "pose_mode", "geometry") != "geometry":
+            raise ValueError("pose_mode: режимы с нейросетью позы удалены, остался только geometry")
         if cfg.camera_view not in ("auto", OBLIQUE, NADIR):
             raise ValueError(f"camera_view: ожидается auto, oblique или nadir, а не {cfg.camera_view!r}")
         self.view = None if cfg.camera_view == "auto" else cfg.camera_view
@@ -187,8 +169,7 @@ class FallMonitor:
                 tr.reach = deque((pt, a * dx + b * dy, c * dx + d * dy) for pt, dx, dy in tr.reach)
         current = {p[0] for p in people}
         visible = []
-        for tid, box, kpts, *extra in people:
-            net = extra[0] if extra else None        # ответ нейросети позы: {класс: вероятность} или число
+        for tid, box, kpts, *_ in people:
             tr = self.tracks.get(tid)
             if tr is None:
                 tr = self._inherit(tid, box, kpts, t, current) or Track(tid, self.baseline_len)
@@ -198,14 +179,8 @@ class FallMonitor:
             self._update_speed(tr, t, box)
             self._update_reach(tr, t, box, kpts)
 
-            tr.raw_zone = self.classify(tr, box, kpts, net)
+            tr.raw_zone = self.classify(tr, box, kpts)
             tr.zone = self._vote(tr.votes, tr.raw_zone, t)
-            if self.cfg.pose_mode == "hybrid":
-                tr.geo_zone = self._vote(tr.geo_votes, tr.geo_raw, t)
-                if tr.geo_zone == UP:
-                    tr.geo_up_t, tr.geo_down_t = t, None
-                elif tr.geo_zone == DOWN and tr.geo_down_t is None:
-                    tr.geo_down_t = t
             self._step(tr, t)
             self._still_check(tr, t)
 
@@ -316,47 +291,15 @@ class FallMonitor:
             self.view = c.camera_view_default
             self.view_reason = f"auto: людей всего {len(votes)}, взят camera_view_default"
 
-    def classify(self, tr, box, kpts, net=None):
+    def classify(self, tr, box, kpts):
         """Зона позы UP / MID / DOWN в одном кадре (или None — не понять)."""
-        c = self.cfg
-        p_lying, p_np = (net, 0.0) if isinstance(net, (int, float)) else \
-            ((net.get("lying"), net.get("not_person", 0.0)) if net else (None, 0.0))
-        tr.p_lying, tr.geo_raw = p_lying, None
         if self.view is None:
             tr.cue = "view?"                    # ракурс ещё не определён
             return None
         if self._at_edge(box):
             tr.cue = "edge"                     # рамка обрезана краем кадра — форма искажена
             return None
-        if c.pose_mode == "classifier" and p_lying is not None:
-            return self._classify_net(tr, p_lying)
-        if c.pose_mode == "hybrid" and p_lying is not None and p_np >= c.pose_not_person_min:
-            tr.cue = f"not person {p_np:.2f}"   # сеть: это не человек (сумка, стул, тень)
-            return None
-        g = self._classify_nadir(tr, box) if self.view == NADIR else self._classify_oblique(tr, box, kpts)
-        if c.pose_mode != "hybrid" or p_lying is None:
-            return g
-        tr.geo_raw = g
-        if g == DOWN and p_lying <= c.pose_upright_max:
-            tr.cue += f" net{p_lying:.2f}:no"   # форма «лежит», но сеть уверена, что стоит/сидит
-            return UP
-        if g != DOWN and p_lying >= c.pose_net_down_min:
-            tr.cue += f" net{p_lying:.2f}"      # сеть уверена «лежит», форма ещё нет
-            return DOWN
-        tr.cue += f" net{p_lying:.2f}"
-        return g
-
-    def _classify_net(self, tr, p_lying):
-        """Нейросеть позы смотрит на самого человека (картинку вокруг рамки) и даёт
-        вероятность «лежит». Она одинаково работает под углом и сверху, и её не обманывает
-        вытянутая рамка человека с сумкой или тележкой (в отличие от правил по форме)."""
-        c = self.cfg
-        tr.cue = f"p{p_lying:.2f}"
-        if p_lying >= c.pose_lying_min:
-            return DOWN
-        if p_lying <= c.pose_upright_max:
-            return UP
-        return MID
+        return self._classify_nadir(tr, box) if self.view == NADIR else self._classify_oblique(tr, box, kpts)
 
     def _classify_nadir(self, tr, box):
         """Съёмка сверху: стоящий — компактное «пятно», лежащий — вытянутая полоса
@@ -437,9 +380,7 @@ class FallMonitor:
 
         # «Лежит» (LYING), но поза переходная и человек перемещается — значит, он встал и идёт: при ходьбе
         # рамка то шире, то уже, и «стоит» recover_s подряд может не набраться. Тревогу (FALL) это не снимает.
-        # В режиме classifier не применяем: там MID значит «сеть сомневается», и терялись лежащие.
-        walking = (c.pose_mode != "classifier" and tr.state == LYING and z == MID
-                   and tr.speed is not None and tr.speed > c.still_speed_max)
+        walking = tr.state == LYING and z == MID and tr.speed is not None and tr.speed > c.still_speed_max
 
         if z == UP or walking:
             if z == UP:
@@ -457,26 +398,11 @@ class FallMonitor:
 
         elif z == DOWN:
             tr.up_since = None
-            if tr.state in (UNKNOWN, UPRIGHT) and c.pose_mode == "hybrid" and tr.geo_zone != DOWN \
-                    and tr.p_lying is not None:
-                # «лежит» только по сети: падение так не засчитываем. Ждём, догонит ли форма;
-                # если сеть держит «лежит» pose_net_lying_s, а форма нет -> просто LYING.
-                if tr.net_down_since is None:
-                    tr.net_down_since = t
-                if t - tr.net_down_since >= c.pose_net_lying_s:
-                    tr.state, tr.down_since, tr.net_down_since = LYING, t, None
-            elif tr.state in (UNKNOWN, UPRIGHT):
-                tr.net_down_since = None
-                tr.down_since = t
-                # когда последний раз стоял и когда лёг. В hybrid — по форме рамки: сеть может
-                # переключиться в любой момент, и её «лежит» не должно задавать время падения
-                if c.pose_mode == "hybrid" and tr.p_lying is not None:
-                    up, down = tr.geo_up_t, tr.geo_down_t
-                    late = down is None or t - down > c.pose_net_lying_s    # сеть согласилась слишком поздно
-                else:
-                    up, down, late = tr.last_up_t, t, False
-                if up is None or late:
-                    tr.state = LYING                    # стоящим его не видели (или лёг давно)
+            if tr.state in (UNKNOWN, UPRIGHT):
+                tr.down_since = down = t
+                up = tr.last_up_t                       # когда последний раз стоял
+                if up is None:
+                    tr.state = LYING                    # стоящим его не видели
                 else:
                     fast, v = self._went_down_fast(tr, up, down)
                     if fast:
@@ -485,15 +411,13 @@ class FallMonitor:
                                     "fall_start_s": round(up, 2),
                                     "transition_s": round(down - up, 2),
                                     "fall_speed": "" if v is None else round(v, 2)}
-                        tr.wait_votes, tr.wait_speeds, tr.wait_net = {}, [], []
+                        tr.wait_votes, tr.wait_speeds = {}, []
                         tr.wait_down_t = deque()
                     else:
                         tr.state = LYING                # ложился медленно
 
         elif z == MID:
             tr.up_since = None                          # переходная поза: ничего не решаем
-        if z != DOWN:
-            tr.net_down_since = None
 
         # FALL? — копим, как человек вёл себя во время ожидания, и через lying_alarm_s решаем
         if tr.state == FALLING:
@@ -505,8 +429,6 @@ class FallMonitor:
                 tr.wait_down_t.popleft()
             if tr.speed is not None:
                 tr.wait_speeds.append(tr.speed)
-            if tr.p_lying is not None:
-                tr.wait_net.append(tr.p_lying >= c.pose_lying_min)
             if t - tr.down_since >= c.lying_alarm_s:
                 self._check_alarm(tr, t, z)
 
@@ -546,9 +468,6 @@ class FallMonitor:
         share = tr.wait_votes.get(DOWN, 0) / n if n else 0.0
         speed = median(tr.wait_speeds) if len(tr.wait_speeds) >= 3 else None
         moving = speed is not None and speed > c.still_speed_max
-        # hybrid: сеть тоже должна была «видеть» лежащего человека большую часть ожидания
-        net_no = c.pose_mode == "hybrid" and len(tr.wait_net) >= 3 and \
-            sum(tr.wait_net) / len(tr.wait_net) < c.alarm_net_share
         # Видели ли мы его лежащим достаточно долго? Кадры, где человека не было видно (ушёл за край
         # кадра, сменил номер), «лежит» не считаются: тревога — только про того, кого правда видели.
         # (Okutama 2.2.9: дрон быстро летел, человек 24 кадра из ~60 был виден -> была ложная тревога.)
@@ -560,7 +479,7 @@ class FallMonitor:
         # Но если трекер меняет номер лежащему чаще, чем раз в recover_s, тревога не должна пропасть:
         # после 2 * lying_alarm_s ожидания возраст номера уже не важен (тревога позже, но не теряется).
         seen_enough = seen_enough and (t - tr.id_since >= c.recover_s or t - tr.down_since >= 2 * c.lying_alarm_s)
-        if share < c.alarm_down_share or moving or net_no:
+        if share < c.alarm_down_share or moving:
             self.cancelled += 1
             tr.event = None
             tr.state = LYING if z == DOWN else UPRIGHT

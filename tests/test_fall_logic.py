@@ -29,7 +29,6 @@ fails = []
 
 def cfg_with(**kw):
     c = copy.copy(BASE)
-    c.pose_mode = "geometry"          # по умолчанию тесты проверяют правила; режим сети — явно
     for k, v in kw.items():
         setattr(c, k, v)
     return c
@@ -213,9 +212,9 @@ check_case("C4 сидит -> без CHECK", lambda t: (1, STAND, None), 0)
 
 # ---------------- ПРОВЕРКА ПЕРЕД ТРЕВОГОЙ, КРАЙ КАДРА, ДВИЖЕНИЕ ДРОНА ----------------
 print("=== проверка перед тревогой ===")
-def loop(name, frame_fn, expect_alarms, expect_state=None, view="oblique", secs=20, frame_size=None, pose_mode="geometry"):
+def loop(name, frame_fn, expect_alarms, expect_state=None, view="oblique", secs=20, frame_size=None):
     """frame_fn(i, t) -> (people, warp)"""
-    m = FallMonitor(cfg_with(camera_view=view, pose_mode=pose_mode), FPS, frame_size)
+    m = FallMonitor(cfg_with(camera_view=view), FPS, frame_size)
     for i in range(int(secs * FPS)):
         t = i / FPS
         people, warp = frame_fn(i, t)
@@ -248,42 +247,6 @@ loop("T3b дрон плывёт, БЕЗ поправки -> ошибочная �
 # T4: рамка касается края кадра -> поза не определяется (нет ложного падения)
 loop("T4 рамка у края кадра", lambda i, t: ([(1, STAND if t < 3 else (0, 470, 200, 540), None)], None), 0,
      frame_size=(1920, 1080))
-
-# ---------------- НЕЙРОСЕТЬ ПОЗЫ ----------------
-print("=== нейросеть позы ===")
-def net(i, t, p_fn, b_fn=lambda t: STAND):
-    return [(1, b_fn(t), None, p_fn(t))], None
-loop("P1 сеть: стоит 3 с, за 0.4 с «лежит» -> тревога", lambda i, t: net(i, t, lambda t: 0.05 if t < 3 else (0.4 if t < 3.4 else 0.9)), 1, "FALL", pose_mode="classifier")
-loop("P2 сеть: рамка вытянута как у лежащего, но сеть говорит «стоит» -> нет тревоги",
-     lambda i, t: net(i, t, lambda t: 0.05, lambda t: STAND if t < 3 else LIE), 0, "UP", pose_mode="classifier")
-loop("P3 сеть: человек с сумкой сверху (вытянутая рамка), сеть «стоит» -> UP",
-     lambda i, t: net(i, t, lambda t: 0.1, lambda t: box(40, 90)), 0, "UP", view="nadir", pose_mode="classifier")
-loop("P4 сеть: уже лежит при появлении -> LYING, без тревоги", lambda i, t: net(i, t, lambda t: 0.95), 0, "LYING", pose_mode="classifier")
-m = FallMonitor(cfg_with(camera_view="oblique", pose_mode="geometry"), FPS)
-for i in range(int(12 * FPS)):
-    t = i / FPS; m.update(t, [(1, STAND, None, 0.99)])
-ok = m.tracks[1].state == "UP"
-print(f"{'OK ' if ok else 'FAIL'} P5 pose_mode=geometry: ответ сети игнорируется -> {m.tracks[1].state}")
-if not ok: fails.append("P5")
-
-# ---------------- СОВМЕСТНЫЙ РЕЖИМ (hybrid) ----------------
-print("=== hybrid ===")
-def hyb(b_fn, p_fn, np_fn=lambda t: 0.0):
-    return lambda i, t: ([(1, b_fn(t), None, {"lying": p_fn(t), "not_person": np_fn(t)})], None)
-H = dict(pose_mode="hybrid")
-loop("H1 настоящее падение: форма быстро, сеть «лежит» -> тревога",
-     hyb(lambda t: ob(ramp(t, 3, .3, 5, 85)), lambda t: 0.05 if t < 3.3 else 0.9), 1, "FALL", **H)
-loop("H2 сверху человек с сумкой: форма «лежит», сеть «нет» -> не лежит",
-     hyb(lambda t: box(40, 90), lambda t: 0.05), 0, "UP", view="nadir", **H)
-loop("H3 «лежит» только по сети (форма стоя) -> LYING, без тревоги",
-     hyb(lambda t: STAND, lambda t: 0.05 if t < 3 else 0.95), 0, "LYING", **H)
-loop("H4 медленно лёг за 3 с (угол туловища), сеть переключилась резко -> LYING, без тревоги",
-     lambda i, t: ([(1, ob(ramp(t, 3, 3, 5, 85)), kpts_for(ramp(t, 3, 3, 5, 85)),
-                     {"lying": 0.05 if t < 4 else 0.95, "not_person": 0.0})], None), 0, "LYING", **H)
-loop("H5 «не человек» (сумка) быстро «легла» -> без тревоги",
-     hyb(lambda t: STAND if t < 3 else LIE, lambda t: 0.9, lambda t: 0.9), 0, None, **H)
-loop("H6 форма упала быстро, но сеть не согласна (0.4) -> отмена, без тревоги",
-     hyb(lambda t: STAND if t < 3 else LIE, lambda t: 0.05 if t < 3 else 0.4), 0, None, **H)
 
 # ---------------- AUTO: определение ракурса ----------------
 print("=== auto ===")

@@ -1,0 +1,37 @@
+# QyranEye — notes for Claude
+
+Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 m). Student project (Venture KZ pitch).
+
+## Rules
+- Answer in **Russian**, short and simple; the user has a small usage limit. Honest numbers only.
+- Don't change `fall_logic.py` or `config.yaml` behaviour without the user's OK. Don't commit/push unless asked.
+- Long runs: laptop must be plugged in (`pmset -g batt`); don't overheat it. Disk is nearly full (~9 GB free).
+- Don't read README.md (40 KB, for people) unless needed; this file is the map.
+
+## Map
+- `main.py` → `video_pipeline.py` (detector, BoT-SORT tracker, keypoints on crops for people ≥ 80 px, video + CSV)
+  → `fall_logic.py` (`FallMonitor`: view oblique/nadir, pose zone UP/MID/DOWN from box shape + torso angle,
+  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = still 10 s).
+- `config.yaml` — all thresholds. Default detector `yolo26s.pt`. Fine-tuned detector `runs/detect/det_zoom/weights/best.pt`
+  is NOT switched on (finds more people, but no more falls and confuses lie-down with fall more often);
+  test configs in `eval_results/det_ft/config_*.yaml` (assist variant = candidate).
+- Outputs: `results/<name>_fall.mp4`, `_events.csv`, `_checks.csv` (box in source px, `src_w/src_h`).
+  `tools/operator_page.py` → `results/operator.html` (operator screen).
+- Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history.
+
+## Checks (run after any logic change; all fast, no detector)
+- `.venv/bin/python tests/test_fall_logic.py` — 51 scenarios; only known failure N4.
+- `.venv/bin/python eval/report.py` (+ `--inputs eval_results/inputs_assist`) — 84 real clips from recorded inputs:
+  must be 0 false alarms and the snow fall alarm at ~21 s.
+- `.venv/bin/python eval/synthetic_falls.py config.yaml eval_results/syn_old` — OmniFall synthetic (AI-generated):
+  oblique flagged falls 32/90, lie_down 10/84. `eval/probe_fall_signals.py` logs fall-vs-lie signals.
+- Own footage: `fimi/videos/<view>/` + `fimi/labels.csv` → `main.py ... --view oblique` → `eval/fall_recall.py`.
+  Plan: `docs/shooting_plan.md` (section 0 = phone from a balcony).
+- `demo/examples/*.mp4` are annotated outputs, not sources; sources are in `test_videos/`.
+
+## State (Dec 2026)
+- Only ONE real fall exists (snow clip). No real accuracy claim possible → user must film (phone/balcony, then FIMI).
+- Fall vs fast deliberate lie-down: not separable on synthetic data (tried keypoint-speed fallback, box-top speed).
+- Nadir (top-down): standing vs lying not separable by box shape.
+- Next: user films → `fall_recall.py` → decide fall-vs-lie rule and detector on real data.
+- Later: GPS from FIMI telemetry (unknown if saved), live stream.

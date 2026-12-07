@@ -1,13 +1,13 @@
 """Запись ВХОДОВ логики падения для подбора порогов (вместе с eval/replay.py).
 
 Запускает систему (как `python main.py <источник> --config X`) и на каждом анализируемом кадре
-записывает, что получает логика: время, люди (id, рамка, ответ нейросети позы, точки тела), сдвиг камеры,
-размер кадра, ракурс. Детектор и нейросеть работают один раз; потом eval/replay.py прогоняет
+записывает, что получает логика: время, люди (id, рамка, None, None, точки тела), сдвиг камеры,
+размер кадра, ракурс. Детектор работает один раз; потом eval/replay.py прогоняет
 только логику с любыми настройками за секунды.
 
     .venv/bin/python eval/record_inputs.py config.yaml eval_results/inputs_val okutama_train/val_videos/ [auto|oblique|nadir]
 (последнее — ракурс, как ключ --view у main.py; по умолчанию auto)
-(чтобы записались ответы нейросети, в конфиге должен быть pose_mode: hybrid или classifier)
+Два None — места бывших ответов нейросети позы (удалена): так старые записи читаются так же.
 """
 import json, sys, time
 from pathlib import Path
@@ -18,22 +18,8 @@ sys.path.insert(0, proj)
 logdir.mkdir(parents=True, exist_ok=True)
 import video_pipeline as vp, fall_logic as fl, main as m
 
-cur = {"f": None, "meta": None, "extra": None}
-orig_pv, orig_up, orig_pp = vp.process_video, fl.FallMonitor.update, vp.pose_probs
-
-# Необязательно: вторая нейросеть позы (EXTRA_POSE_MODEL=путь.pt) — её ответы записываются рядом,
-# чтобы на повторе сравнить две сети без второго прохода по видео.
-import os
-extra_model = None
-if os.environ.get("EXTRA_POSE_MODEL"):
-    from ultralytics import YOLO
-    extra_model = YOLO(os.environ["EXTRA_POSE_MODEL"])
-
-
-def pp(pose_model, frame, boxes, cfg_):
-    res = orig_pp(pose_model, frame, boxes, cfg_)
-    cur["extra"] = orig_pp(extra_model, frame, boxes, cfg_) if extra_model is not None else None
-    return res
+cur = {"f": None}
+orig_pv, orig_up = vp.process_video, fl.FallMonitor.update
 
 
 def pv(path, cfg_, model, out_dir, *rest):
@@ -53,13 +39,12 @@ def up(self, t, people, warp=None):
                                                 "frame_size": list(self.frame_size),
                                                 "baseline_len": self.baseline_len}}) + "\n")
         cur["f"].write(json.dumps({"t": t, "warp": None if warp is None else [list(map(float, r)) for r in warp],
-                                   "people": [[p[0], [round(float(v), 1) for v in p[1]], p[3] if len(p) > 3 else None,
-                                               cur["extra"][i] if cur["extra"] else None,
+                                   "people": [[p[0], [round(float(v), 1) for v in p[1]], None, None,
                                                None if p[2] is None else [[round(float(v), 2) for v in k] for k in p[2]]]
-                                              for i, p in enumerate(people)]}) + "\n")
+                                              for p in people]}) + "\n")
     return orig_up(self, t, people, warp)
 
 
-vp.process_video, fl.FallMonitor.update, vp.pose_probs = pv, up, pp
+vp.process_video, fl.FallMonitor.update = pv, up
 sys.argv = ["main.py", source, "--config", cfg, "--view", view]
 m.main()

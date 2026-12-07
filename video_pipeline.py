@@ -284,40 +284,13 @@ def open_writer(path, fps, size):
 
 
 # ---------------------------------------------------------------- one video
-POSE_CONTEXT = 1.3      # как при обучении (tools/make_pose_crops.py): квадрат = длинная сторона * 1.3
-
-
-def pose_crop(img, box, out_size):
-    """Квадрат вокруг рамки человека с запасом; за краем кадра — повтор крайних пикселей.
-    Ровно так же нарезались картинки для обучения нейросети позы."""
-    x1, y1, x2, y2 = box
-    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
-    half = max(x2 - x1, y2 - y1) * POSE_CONTEXT / 2
-    a, b, side = int(round(cx - half)), int(round(cy - half)), max(2, int(round(2 * half)))
-    pad = side + 2
-    big = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
-    crop = big[b + pad:b + pad + side, a + pad:a + pad + side]
-    return cv2.resize(crop, (out_size, out_size),
-                      interpolation=cv2.INTER_AREA if side > out_size else cv2.INTER_LINEAR)
-
-
-def pose_probs(pose_model, frame, boxes, cfg):
-    """Ответ нейросети позы для каждой рамки: {класс: вероятность} (одним пакетом на видеокарте).
-    Классы: lying, sitting, upright и (у v2) not_person."""
-    if not boxes:
-        return []
-    crops = [pose_crop(frame, b, cfg.pose_imgsz) for b in boxes]
-    res = pose_model.predict(crops, imgsz=cfg.pose_imgsz, device=cfg.device, verbose=False)
-    return [{pose_model.names[i]: round(float(v), 4) for i, v in enumerate(r.probs.data.tolist())} for r in res]
-
-
 KP_CONTEXT = 1.4        # вырезка для точек тела: квадрат = длинная сторона рамки * 1.4
 _kp_models = {}         # нейросеть точек грузим один раз на все видео
 
 
 def crop_kp_model(cfg):
-    """Нейросеть точек тела для вырезок или None, если они выключены. Проверено только с geometry."""
-    if not getattr(cfg, "crop_keypoints", False) or cfg.pose_mode != "geometry":
+    """Нейросеть точек тела для вырезок или None, если они выключены."""
+    if not getattr(cfg, "crop_keypoints", False):
         return None
     path = str(resolve(cfg, cfg.crop_keypoints_model))
     if path not in _kp_models:
@@ -396,8 +369,8 @@ def assist_detect(det, frame, cfg, low_conf, prev_boxes):
     return out[size >= cfg.min_person_px]
 
 
-def find_people(model, tracker, frame, cfg, low_conf, pose_model=None, kp_model=None):
-    """Детекция + трекинг одного кадра -> список (track_id, рамка, точки тела|None[, ответ сети позы])."""
+def find_people(model, tracker, frame, cfg, low_conf, kp_model=None):
+    """Детекция + трекинг одного кадра -> список (track_id, рамка, точки тела|None)."""
     det = detect(model, frame, cfg, low_conf)
     det = assist_detect(det, frame, cfg, low_conf, getattr(tracker, "_prev_boxes", None))
     people = []
@@ -408,9 +381,6 @@ def find_people(model, tracker, frame, cfg, low_conf, pose_model=None, kp_model=
     if kp_model is not None:
         kps = crop_keypoints(kp_model, frame, [p[1] for p in people], cfg)
         people = [(tid, box, kp) for (tid, box, _), kp in zip(people, kps)]
-    if pose_model is not None:
-        probs = pose_probs(pose_model, frame, [p[1] for p in people], cfg)
-        people = [(*p, pr) for p, pr in zip(people, probs)]
     tracker._prev_boxes = [p[1] for p in people]     # для assist_detect на следующем кадре
     return people
 
@@ -447,7 +417,7 @@ class StopRequested(Exception):
     """Нажали q или Esc в окне просмотра: остановить и это видео, и остальные."""
 
 
-def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
+def process_video(path, cfg, model, out_dir, on_frame=None):
     """Один видеофайл -> out_dir/<имя>_fall.mp4 + <имя>_events.csv. Возвращает список тревог.
     on_frame(t, frame, people, warp, monitor, visible) — если задан, вызывается после каждого
     анализируемого кадра основного прохода (так eval/ пишет журналы, ничего не подменяя)."""
@@ -507,7 +477,7 @@ def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
             t = idx / fps                                    # время ВИДЕО, а не часов
 
             if idx % stride == 0:
-                people = find_people(model, tracker, frame, cfg, low_conf, pose_model,
+                people = find_people(model, tracker, frame, cfg, low_conf,
                                      kp_model if monitor.view == OBLIQUE else None)   # сверху точки не работают
                 if isinstance(tracker, CameraAwareBotSort):
                     warp = tracker.last_warp             # тот же сдвиг камеры, что использовал трекер
@@ -625,12 +595,11 @@ def process_source(source, config_path, view=None):
     out_dir = resolve(cfg, cfg.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     model = YOLO(str(resolve(cfg, cfg.model)))      # модель грузим один раз на все видео
-    pose_model = YOLO(str(resolve(cfg, cfg.pose_model))) if cfg.pose_mode in ("classifier", "hybrid") else None
 
     for i, v in enumerate(videos, 1):
         print(f"[{i}/{len(videos)}] {v.name}")
         try:
-            process_video(v, cfg, model, out_dir, pose_model)
+            process_video(v, cfg, model, out_dir)
         except StopRequested:
             print(f"Остановлено: не обработано видео: {len(videos) - i}")
             break

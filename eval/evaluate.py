@@ -56,7 +56,6 @@ def run_set(items, cfg_path, out_dir):
 
     cfg = vp.load_config(cfg_path)
     model = YOLO(str(vp.resolve(cfg, cfg.model)))
-    pose_model = YOLO(str(vp.resolve(cfg, cfg.pose_model))) if cfg.pose_mode in ("classifier", "hybrid") else None
     logs = out_dir / "logs"
     logs.mkdir(parents=True, exist_ok=True)
 
@@ -77,7 +76,7 @@ def run_set(items, cfg_path, out_dir):
             print(f"[{i}/{len(items)}] {video.name}", flush=True)
             with open(logs / f"{video.stem}.jsonl", "w") as f:
                 current["f"] = f
-                vp.process_video(video, cfg, model, out_dir, pose_model)
+                vp.process_video(video, cfg, model, out_dir)
             current["f"] = None
     finally:
         fl.FallMonitor.update = orig_update
