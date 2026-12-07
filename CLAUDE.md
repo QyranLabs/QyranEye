@@ -11,7 +11,7 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 ## Map
 - `main.py` → `video_pipeline.py` (detector, BoT-SORT tracker, keypoints on crops for people ≥ 80 px, video + CSV)
   → `fall_logic.py` (`FallMonitor`: view oblique/nadir, pose zone UP/MID/DOWN from box shape + torso angle,
-  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = still 10 s).
+  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = still 10 s, or FALL? seen in fragments 10 s (`partly`), or lost after lying ≥ 2 s (`lost`)).
 - `config.yaml` — all thresholds. Default detector `yolo26s.pt`. Fine-tuned detector `runs/detect/det_zoom/weights/best.pt`
   is NOT switched on (finds more people, but no more falls and confuses lie-down with fall more often);
   test configs in `eval_results/det_ft/config_*.yaml` (assist variant = candidate).
@@ -20,9 +20,9 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 - Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history.
 
 ## Checks (run after any logic change; all fast, no detector)
-- `.venv/bin/python tests/test_fall_logic.py` — 51 scenarios; only known failure N4.
+- `.venv/bin/python tests/test_fall_logic.py` — 56 scenarios; only known failure N4.
 - `.venv/bin/python eval/report.py` (+ `--inputs eval_results/inputs_assist`) — 84 real clips from recorded inputs:
-  must be 0 false alarms and the snow fall alarm at ~21 s.
+  must be 0 false alarms and the snow fall alarm at ~21 s (CHECK: 4 still + 2 lost).
 - `.venv/bin/python eval/synthetic_falls.py config.yaml eval_results/syn_old` — OmniFall synthetic (AI-generated):
   oblique flagged falls 32/90, lie_down 10/84. `eval/probe_fall_signals.py` logs fall-vs-lie signals.
 - Own footage: `fimi/videos/<view>/` + `fimi/labels.csv` → `main.py ... --view oblique` → `eval/fall_recall.py`.
