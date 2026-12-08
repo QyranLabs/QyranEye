@@ -206,7 +206,18 @@ def fmt_time(t):
 
 
 def draw_text(img, text, org, color, scale, thick):
-    cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 3, cv2.LINE_AA)
+    # Текст с чёрной обводкой. В OpenCV 5 текст толщиной 1 уже, чем толщиной 2 и больше, и обводка
+    # толщиной thick + 3 расходилась с ним (каша в надписях на видео ниже ~800 px по высоте).
+    # Поэтому тонкий текст обводим копиями того же текста, сдвинутыми на 1–2 пикселя.
+    if thick < 2:
+        x, y = org
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                if (dx or dy) and dx * dx + dy * dy <= 5:
+                    cv2.putText(img, text, (x + dx, y + dy), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick,
+                                cv2.LINE_AA)
+    else:
+        cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 3, cv2.LINE_AA)
     cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
 
 
