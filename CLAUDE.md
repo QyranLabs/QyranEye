@@ -38,5 +38,9 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 - Only ONE real fall exists (snow clip). No real accuracy claim possible → user must film (phone/balcony, then FIMI).
 - Fall vs fast deliberate lie-down: not separable on synthetic data (tried keypoint-speed fallback, box-top speed).
 - Nadir (top-down): standing vs lying not separable by box shape.
+- Blender bench (`tools/blender_batch.py` → `datasets/blender/`, 30 clips, 8 Dec 2026): falls 9/18 alarms (oblique 9/15, nadir 0/3).
+  Misses: lying along the camera's line of sight looks MID/UP; ID change during the fall. Replay without detector:
+  `eval/dump_pose_feats.py` → `eval/replay_feats.py`. Tried and rejected: lying classifier (`eval/train_lie_clf.py`, not
+  better than the rule) and a "long MID = fall" rule (4 false alarms on real Okutama). Notes: `_audit/blender_run_2026-12-08.md`.
 - Next: user films → `fall_recall.py` → decide fall-vs-lie rule and detector on real data.
 - Later: GPS from FIMI telemetry (unknown if saved), live stream.
