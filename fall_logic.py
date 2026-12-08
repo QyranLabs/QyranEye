@@ -261,6 +261,11 @@ class FallMonitor:
         """Упал (быстро) или лёг сам (медленно)? up — когда последний раз стоял, down — когда лёг."""
         tr_fast = down - up <= self.cfg.fall_transition_s
         v = self._fall_speed(tr) if self.fall_speed_min and self.view == OBLIQUE else None
+        # точки тела пропали ещё до того, как он лёг (мелкий человек, смазан при падении): скорость тогда
+        # посчитана только по ходьбе и занижена — решаем по времени перехода, как для людей без точек
+        stale = getattr(self.cfg, "fall_speed_stale_s", 0)
+        if v is not None and stale and (not tr.reach or down - tr.reach[-1][0] > stale):
+            v = None
         return (tr_fast if v is None else v >= self.fall_speed_min), v
 
     def _at_edge(self, box):

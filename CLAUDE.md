@@ -42,5 +42,7 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
   Misses: lying along the camera's line of sight looks MID/UP; ID change during the fall. Replay without detector:
   `eval/dump_pose_feats.py` → `eval/replay_feats.py`. Tried and rejected: lying classifier (`eval/train_lie_clf.py`, not
   better than the rule) and a "long MID = fall" rule (4 false alarms on real Okutama). Notes: `_audit/blender_run_2026-12-08.md`.
+  Option `fall_speed_stale_s` (off, 0.0): keypoints lost before "lay down" → judge by transition time. Blender 9→11/18,
+  +1 false (kneel-sit); real 84 clips unchanged. Decide on own footage.
 - Next: user films → `fall_recall.py` → decide fall-vs-lie rule and detector on real data.
 - Later: GPS from FIMI telemetry (unknown if saved), live stream.
