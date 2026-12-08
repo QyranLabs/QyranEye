@@ -90,7 +90,7 @@ def ground(env, rng):
     if env == "park":            # дорожка через кадр
         bpy.ops.mesh.primitive_plane_add(size=1, location=(rng.uniform(-6, -3), 0, 0.01))
         path = bpy.context.object; path.scale = (2.5, 300, 1)
-        path.data.materials.append(mat("path", lambda nt, b: noise_mix(nt, b, (0.25, 0.22, 0.18), (0.4, 0.36, 0.3), 1.0)))
+        path.data.materials.append(mat("path", lambda nt, b: noise_mix(nt, b, (0.12, 0.11, 0.09), (0.21, 0.19, 0.16), 1.0)))
     if env == "asphalt":         # разметка парковки
         for k in range(-6, 7):
             bpy.ops.mesh.primitive_plane_add(size=1, location=(k * 2.7, -6, 0.01))
@@ -239,6 +239,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--env", default="grass", choices=ENVS)
     ap.add_argument("--action", default="fall_side", choices=sorted(blender_human.ACTIONS))
+    ap.add_argument("--mocap", help="клипы Mixamo вместо --action: 'Имя|держать|переход|повторов;Имя2|...' (файлы рядом с --walk)")
+    ap.add_argument("--walk", help="FBX Mixamo ходьбы (для подхода и прохожих)")
+    ap.add_argument("--kind", default="fall", help="kind для разметки при --mocap: fall, fast_lie, slow_lie, sit, ...")
+    ap.add_argument("--hold", type=float, default=10.0, help="сколько держать последний кадр (лежит), с")
     ap.add_argument("--height", type=float, default=10)
     ap.add_argument("--pitch", type=float, default=60)
     ap.add_argument("--seed", type=int, default=1)
@@ -261,11 +265,37 @@ def main():
     props(a.env, rng, cam_xy, a.height)
     light = sky_and_sun(a.env, rng)
     actor = blender_human.make_person(rng, name="actor")
-    act = blender_human.animate(actor, a.action, rng, FPS, cam_yaw)
+    if a.mocap:
+        import blender_mocap as MC
+        mdir = Path(a.walk).parent
+        walk_clip = MC.load_clip(a.walk)
+        rt_walk = MC.retarget(walk_clip, actor["arm"], in_place=True)
+        chain, names = [], []
+        for part in a.mocap.split(";"):                       # "Клип|держать_с|переход_с|повторов"
+            f = part.split("|") + [None] * 3
+            clip = MC.load_clip(mdir / f"{f[0]}.fbx")
+            chain.append((MC.retarget(clip, actor["arm"]), float(f[1] or 0), float(f[2] or 0.4), int(f[3] or 1)))
+            names.append(f[0])
+        if a.hold and chain:                                   # последний клип держим a.hold с
+            rt, h, xf, rep = chain[-1]; chain[-1] = (rt, max(h, a.hold), xf, rep)
+        seq = MC.bake_chain(actor, rt_walk, chain, FPS, heading=rng.uniform(0, 2 * math.pi),
+                            t_walk=rng.uniform(2.5, 3.5), stand_s=rng.uniform(0.0, 0.6))
+        s0 = seq["segments"][0][0]
+        on = MC.fall_onset(chain[0][0])
+        start = round(s0 + on / chain[0][0]["fps"], 2) if (on is not None and a.kind in ("fall", "short_fall")) else s0
+        end = seq["segments"][1][0] if a.kind == "short_fall" and len(seq["segments"]) > 1 else seq["frames"] / FPS
+        act = dict(kind=a.kind, note="+".join(names), start_s=start, end_s=round(end, 2),
+                   frames=seq["frames"], person=str(actor["info"]))
+        a.action = "mocap"
+    else:
+        act = blender_human.animate(actor, a.action, rng, FPS, cam_yaw)
     n_extra = rng.randint(0, 2) if a.extras < 0 else a.extras
     for k in range(n_extra):
         ex = blender_human.make_person(rng, name=f"extra{k}")
-        blender_human.animate_walker(ex, rng, FPS, act["frames"])
+        if a.mocap:
+            MC.bake_walker(ex, MC.retarget(walk_clip, ex["arm"], in_place=True), FPS, act["frames"], rng)
+        else:
+            blender_human.animate_walker(ex, rng, FPS, act["frames"])
     frames = a.frames or act["frames"]
     drone_camera(a.height, a.pitch, (0, 0, 0), frames, rng, yaw_deg=cam_yaw)
     w, h = map(int, a.res.split("x"))

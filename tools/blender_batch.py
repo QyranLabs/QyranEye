@@ -1,4 +1,5 @@
-"""Пачка синтетических роликов: 6 окружений × 5 действий = 30 роликов (Blender в фоне, по одному).
+"""Пачка синтетических роликов: 6 окружений × 5 = 30 роликов (18 падений + 12 других действий), движения —
+записи актёров Mixamo. Blender в фоне, по одному.
 
     .venv/bin/python tools/blender_batch.py            # -> datasets/blender/videos/<view>/*.mp4 + labels.csv
 
@@ -14,12 +15,21 @@ P = Path(__file__).resolve().parent.parent
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 ENVS = ["grass", "park", "asphalt", "snow", "dirt", "beach"]
 CAMS = [(10, 60), (6, 45), (18, 45), (12, 90), (10, 50), (15, 60)]
-ACTS = [["fall_side", "fall_along", "fall_knees", "fast_lie", "sit"],
-        ["fall_side", "fall_along", "faint", "slow_lie", "squat"],
-        ["fall_side", "fall_along", "fall_knees", "fast_lie", "pushups"],
-        ["fall_side", "fall_along", "faint", "slow_lie", "sit"],
-        ["fall_side", "fall_along", "fall_knees", "short_fall", "squat"],
-        ["fall_side", "fall_along", "faint", "fast_lie", "pushups"]]
+# движения — записи актёров Mixamo (datasets/blender/mixamo/*.fbx): "Клип|держать_с|переход_с|повторов;..."
+FALLS = ["Falling Back Death", "Falling Forward Death", "Dying", "Death From Right", "Knocked Down"]
+OTHER = [("short_fall", "Falling Back Death|2|0.4|1;Getting Up|3|0.6|1"),
+         ("sit", "Kneeling Down|0|0.4|1;Sitting Idle (1)|0|1.0|1"),
+         ("pushups", "Idle To Push Up|0|0.4|1;Push Up|1|0.2|6"),
+         ("squat", "Crouching|8|0.4|1"),
+         ("squat", "Kneeling Down|10|0.4|1"),
+         ("pushups", "Idle To Push Up|0|0.4|1;Push Up|1|0.2|5"),
+         ("bag", "Picking Up|2|0.4|1"),
+         ("sit", "Kneeling Down|0|0.4|1;Sitting Idle (1)|0|1.0|1"),
+         ("short_fall", "Falling Back Death|2|0.4|1;Getting Up|3|0.6|1"),
+         ("squat", "Crouching|8|0.4|1"),
+         ("squat", "Kneeling Down|10|0.4|1"),
+         ("pushups", "Idle To Push Up|0|0.4|1;Push Up|1|0.2|6")]
+MIX = P / "datasets/blender/mixamo"
 
 
 def battery():
@@ -42,13 +52,20 @@ def main():
     a = ap.parse_args()
     out = Path(a.out)
     jobs = []
+    fi = oi = 0
     for i, env in enumerate(ENVS):
-        for j, act in enumerate(ACTS[i]):
+        for j in range(5):
             h, p = CAMS[(i + j) % len(CAMS)]
             view = "nadir" if p >= 80 else "oblique"
-            name = f"syn_{env}_{act}_{h}m{p}"
-            jobs.append((out / "videos" / view / f"{name}.mp4", env, act, h, p, 100 + 10 * i + j))
-    for k, (vid, env, act, h, p, seed) in enumerate(jobs, 1):
+            if j < 3:
+                clip = FALLS[fi % len(FALLS)]; fi += 1
+                kind, spec, hold = "fall", f"{clip}|0|0.4|1", 11
+            else:
+                kind, spec = OTHER[oi]; oi += 1; hold = 0
+            tag = spec.split("|")[0].lower().replace(" ", "")
+            name = f"syn_{env}_{kind}_{tag}_{h}m{p}"
+            jobs.append((out / "videos" / view / f"{name}.mp4", env, kind, spec, hold, h, p, 100 + 10 * i + j))
+    for k, (vid, env, kind, spec, hold, h, p, seed) in enumerate(jobs, 1):
         if vid.exists() and vid.with_suffix(".json").exists():
             continue
         lvl, ac = battery()
@@ -58,7 +75,8 @@ def main():
         while cpu_limit() < 80:
             print("перегрев: жду 2 мин"); time.sleep(120)
         t = time.time()
-        r = subprocess.run([BLENDER, "-b", "-P", str(P / "tools/blender_scene.py"), "--", "--env", env, "--action", act,
+        r = subprocess.run([BLENDER, "-b", "-P", str(P / "tools/blender_scene.py"), "--", "--env", env,
+                            "--walk", str(MIX / "Walking.fbx"), "--mocap", spec, "--kind", kind, "--hold", str(hold),
                             "--height", str(h), "--pitch", str(p), "--seed", str(seed), "--out", str(vid)],
                            capture_output=True, text=True)
         ok = vid.exists() and "SYN_DONE" in r.stdout
