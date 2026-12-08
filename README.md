@@ -1,3 +1,149 @@
+# QyranEye: AI fall detection in drone video
+
+QyranEye watches drone video and raises an alarm when a person falls and stays down, so rescuers check that spot
+first. The system only points to candidates: a person always makes the final decision. Student project of team
+QyranLabs for INFOMATRIX-ASIA 2027, section "AI Solutions". Status: working prototype.
+
+## The problem
+
+- After a search flight, rescuers watch long drone videos by eye. A small person on the ground is easy to miss.
+- A fall followed by lying still is the moment that matters: the person may be injured or unconscious.
+- Most fall detection systems are built for CCTV or phone video. In drone video, people are small and seen from above.
+
+## How it works
+
+```
+video (1080p) ─► YOLO26s: find people
+  ─► BoT-SORT: one ID per person, corrected for drone motion (CameraAwareBotSort)
+  ─► posture in each frame: box shape; body keypoints from YOLO26n-pose on an enlarged crop
+     (people ≥ 80 px, tilted view); optional: our own posture classifier pose_cls.pt; 0.5 s smoothing
+  ─► fall_logic.py: fast drop (shoulders ≥ 1.2 body heights/s) → FALL? → lies still 4 s → FALL alarm
+                    lies still 10 s without a fall → CHECK for the operator
+  ─► video with boxes + CSV files
+```
+
+| State | When | Box |
+|---|---|---|
+| UP | standing or walking | green |
+| FALL? | went down fast, waiting 4 s | yellow |
+| **FALL** | after FALL?, lay still for 4 s | red; row in `<name>_events.csv` |
+| LYING | lying, but no fall was seen (lay down slowly or was already lying) | blue |
+| LYING + CHECK | lying still for 10 s with no alarm (slow fall? lost consciousness?) | blue + CHECK; row in `<name>_checks.csv` |
+
+Without keypoints, a fast drop means the box turns from standing to lying shape in under 0.75 s. Before a FALL alarm
+the system checks that the person was really seen lying (at least 70 % of all frames of those 4 s) and does not move.
+All thresholds are in `config.yaml`, with comments (in Russian). What is AI and what is our own code:
+
+| Part | What it is | Made by |
+|---|---|---|
+| Person detector | AI: YOLO26s neural network, pre-trained, used as is | Ultralytics |
+| Body keypoints | AI: YOLO26n-pose neural network, pre-trained, run on our enlarged crops | Ultralytics |
+| Tracker | BoT-SORT tracking with optical-flow camera-motion correction (no re-ID network) | Ultralytics; subclass `CameraAwareBotSort` is ours |
+| Posture classifier (optional) | AI: YOLO26n-cls fine-tuned on person crops from Okutama-Action (`pose_cls.pt`, `pose_cls_v2.pt`) | trained by us (`tools/train_pose.py`) |
+| Fall logic | rules and a state machine, no neural network (`fall_logic.py`, class `FallMonitor`) | us |
+| Everything else | pipeline (`video_pipeline.py`), apps (`main.py`, `web/`, `demo/`), tests and evaluation | us |
+
+## Quick start
+
+```bash
+python3 -m venv .venv                              # Python 3.14, see Dependencies
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python main.py video.mp4 --view oblique  # command-line tool; camera tilted 45–60°
+.venv/bin/python main.py videos/ --view nadir      # camera straight down; every video in the folder
+.venv/bin/python web/app.py                        # local web app, opens http://127.0.0.1:8080
+.venv/bin/python web/app.py --port 8081 --no-browser
+```
+
+`--view` is required (`oblique`, `nadir`, or `auto` = guess, unreliable with 1–2 people). `main.py` writes to
+`results/`: `<name>_fall.mp4` (video with boxes and states), `<name>_events.csv` (FALL alarms) and `<name>_checks.csv`
+(CHECK signals). `--config config_tiles.yaml` cuts each frame into tiles for very small people.
+
+The web app runs the same pipeline with the same `config.yaml`: upload a video, then see the annotated video, a
+timeline of states and a card with a picture for each FALL alarm and CHECK signal, and download the CSV files. It works
+offline on a laptop (the YOLO models are downloaded once, on the first run); uploads and results stay in `web/runs/`.
+On Apple Silicon both tools use the GPU (`device: mps` in `config.yaml`); on other computers Ultralytics uses the CPU.
+
+**Online demo** (no installation): https://zhangir954--qyraneye-ui.us-east.modal.run, the Gradio app `demo/app.py`
+deployed on Modal by `demo/modal_app.py` (free cloud CPU). Videos up to 30 s, about 1–5 minutes each. After 10 minutes
+without visitors it sleeps (about 30–60 s to wake up). Project page (in Russian): https://conrad-qyran.pages.dev.
+
+## Dependencies
+
+- Python 3.14 (our environment; `requirements.txt` pins its versions). The cloud demo runs on Python 3.12.
+- `requirements.txt`: `ultralytics` 8.4.172 (YOLO models, trackers), `torch` 2.14.1, `torchvision` 0.29.1,
+  `opencv-python` 5.0.0.93, `numpy` 2.5.3, `PyYAML` 6.0.3, `lap` 0.5.13 (tracker matching), `flask` 3.1.3 (web app).
+- Online demo only (not in `requirements.txt`): `gradio`, and `modal` to deploy it.
+- `ffmpeg`: the online demo needs it; the web app uses it only if OpenCV wrote MPEG-4, not H.264; `main.py` does not.
+- Models: Ultralytics downloads `yolo26s.pt` and `yolo26n-pose.pt` on the first run; `pose_cls*.pt` are in the repo.
+
+## How we test it
+
+- `tests/test_fall_logic.py`: synthetic scenarios for the fall logic (fall, slow lying down, fall and get up, ID
+  change, bag nearby, drone drift, box at the frame edge, and more); no video, runs in seconds. Now: 62 scenarios,
+  61 pass. The failing one (N4) is a known limit: from straight above, a very wide step looks like lying.
+- `eval/report.py --md docs/report.md`: all main numbers in one command, by replaying recorded inputs of the fall
+  logic (`eval_results/`, made by `eval/record_inputs.py`, not in git).
+- `eval/evaluate.py okutama_lying` (also `heldout`, `untouched`, `val`): the full pipeline on labelled Okutama-Action
+  drone videos (the dataset is not in git).
+
+**Results** from `docs/report.md` (`eval/report.py`, version `425cebd`) and `docs/pitch_facts.md`. These are
+development results: the same videos were used to build and tune the system. So far there is only one real fall
+video (a man falls in the snow, from Mixkit). Okutama-Action has no falls: there we check "lying" and false alarms.
+
+| Okutama-Action | People found | Correct status (found) | Correct status (all labelled) | Lying people shown as lying* | False "lying"** | FALL alarms |
+|---|---|---|---|---|---|---|
+| 4 clips with lying people | 87.2 % | 87.4 % | 76.3 % | 64.8 % | 7.7 % | 0 |
+| 11 test clips | 85.7 % | 86.8 % | 74.4 % | 64.8 % | 7.8 % | 0 |
+| 7 validation videos | 78.4 % | 86.4 % | 67.8 % | 17.8 % | 8.9 % | 0 |
+
+Found: IoU ≥ 0.2 with the labelled box. Correct status: LYING / FALL? / FALL for lying people, UP for everyone else.
+\* LYING, FALL? or FALL, out of all labelled lying people. \*\* LYING, FALL? or FALL for people who are not lying.
+
+Known events: the real fall in the snow video (16.5–22.0 s) gives an alarm at 21.04 s. No alarm, as expected, when the
+same man stumbles and gets up (0.0–9.0 s), in NOMAD Actor042 and Actor099 (people lie down on purpose), in NOMAD
+Actor035 from 27.027 s (squats, then lies down) and in 55 MOD20 clips from above (dancing, skateboarding, fights; no
+falls followed by lying still). CHECK on Okutama: 4 signals, all 4 on people labelled as lying. Shoulder speed in body
+heights per second: falls 1.5 and 2.3 (both in the snow video), lying down 0.83–0.84, squatting 0.92, walking ≤ 0.85.
+Hard cases: very small people (< 80 px), the straight-down view, people hidden in grass. Lying down fast on purpose
+looks like a fall.
+
+## Repository map
+
+- `main.py`: command-line tool, one video or a folder.
+- `video_pipeline.py`: pipeline: detector, tracker (`CameraAwareBotSort`), keypoints on crops, drawing, video and CSV.
+- `fall_logic.py`: fall logic (`FallMonitor`): posture rules, smoothing, states, alarms; no neural networks.
+- `config.yaml`: all thresholds and switches, with comments.
+- `config_tiles.yaml`: only the changes from `config.yaml` that cut frames into tiles (for very small people).
+- `web/`: local web app (Flask): `app.py` and `templates/index.html`.
+- `demo/`: online demo: Gradio `app.py`, Modal `modal_app.py`, examples, Hugging Face build, an older demo page.
+- `eval/`: evaluation: `report.py` (all numbers), `evaluate.py` (Okutama), record/replay of inputs, `fall_recall.py`.
+- `tests/`: synthetic scenario tests of the fall logic.
+- `tools/`: Okutama labels and clips, training crops, training the posture classifier and the detector.
+- `docs/`: last report, pitch facts, filming plan, data split, legal notes, Infomatrix documentation, a review paper.
+- `site/`: project website (static page in Russian, Cloudflare Pages).
+- `fimi/`: `labels.csv`, the label template for our own filming with a FIMI X8 SE drone (videos are not in git).
+
+## Data and licences
+
+- **Okutama-Action** (http://okutama-action.org/, M. Barekatain et al., CVPR Workshops 2017): **CC BY-NC-SA 3.0**,
+  non-commercial use only, with credit. Our posture classifiers are trained on it; commercial use needs the authors'
+  permission or retraining on our own data.
+- **NOMAD** (A. M. Russell Bernal et al., WACV 2024): **CC BY 4.0**. We use Actor042, Actor099 and 31 s of Actor035.
+- **MOD20** (55 clips from above): only for testing, not in git, not published. Its licence still has to be checked.
+- **CHAD**: frames of one fall video are shown in `docs/` and `site/`. Commercial use only with the authors' permission.
+- **Mixkit** (the snow fall video) and **Pexels** (a person lying in a field): free licences.
+- **Ultralytics YOLO26** models and trackers: **AGPL-3.0**. Review paper in `docs/papers/`: E. Alam et al., arXiv
+  2207.10952 (CC BY 4.0).
+- Videos, datasets and results (`drone videos/`, `okutama_*`, `results*/`, `runs/`, `eval_results/`) are not in git.
+
+## Team
+
+QyranLabs: Yertugan, Zhangir, Nadir.
+
+---
+
+**Русская версия ниже / Russian version below.**
+
 # QyranEye — детекция падений людей на видео с дрона
 
 Система смотрит записанное видео с дрона (FIMI X8 SE, 4K, высота 5–20 м, камера под углом
@@ -118,7 +264,7 @@ python3 -m venv .venv
 .venv/bin/python tests/test_fall_logic.py
 ```
 
-61 придуманный сценарий (падение, медленно лёг, упал и встал, смена номера человека,
+62 придуманных сценария (падение, медленно лёг, упал и встал, смена номера человека,
 сумка рядом, дрон плывёт, рамка у края кадра, нейросеть и т.д.). Печатает OK / FAIL и ИТОГ.
 Известное ограничение — тест **N4**: при съёмке сверху очень широкий шаг на месте
 похож на «лежит» по форме рамки.

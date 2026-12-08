@@ -138,7 +138,7 @@ def run_job(job_id, video_path, view):
 
             cap = cv2.VideoCapture(str(video_path))
             if not cap.isOpened():
-                raise ValueError("Не удалось открыть видео. Попробуйте .mp4 или .mov.")
+                raise ValueError("Could not open the video. Try .mp4 or .mov.")
             fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
             total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
             src_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -163,7 +163,7 @@ def run_job(job_id, video_path, view):
 
             events = process_video(video_path, cfg, model, out_dir, pose_model, on_frame=on_frame)
             if events is None:
-                raise ValueError("Не удалось открыть видео. Попробуйте .mp4 или .mov.")
+                raise ValueError("Could not open the video. Try .mp4 or .mov.")
 
         stem = video_path.stem
         out_video = out_dir / f"{stem}_fall.mp4"
@@ -212,12 +212,12 @@ def api_analyze():
     f = request.files.get("video")
     view = request.form.get("view", "oblique")
     if view not in ("oblique", "nadir", "auto"):
-        return jsonify(error="Неизвестный ракурс."), 400
+        return jsonify(error="Unknown camera view."), 400
     if not f or not f.filename:
-        return jsonify(error="Файл не выбран."), 400
+        return jsonify(error="No file selected."), 400
     name = secure_filename(f.filename) or "video.mp4"
     if Path(name).suffix.lower() not in VIDEO_EXTS:
-        return jsonify(error="Поддерживаются видео: " + ", ".join(sorted(VIDEO_EXTS))), 400
+        return jsonify(error="Supported videos: " + ", ".join(sorted(VIDEO_EXTS))), 400
 
     job_id = uuid.uuid4().hex[:10]
     job_dir = RUNS_DIR / job_id
@@ -249,7 +249,13 @@ def run_file(job_id, filename):
 
 
 if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="QyranEye web app (local, offline)")
+    ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--no-browser", action="store_true", help="не открывать браузер при запуске")
+    args = ap.parse_args()
     RUNS_DIR.mkdir(exist_ok=True)
-    print(f"QyranEye веб-демо: http://127.0.0.1:{PORT}  (остановить: Ctrl+C)")
-    threading.Timer(1.5, lambda: webbrowser.open(f"http://127.0.0.1:{PORT}")).start()
-    app.run(host="127.0.0.1", port=PORT, debug=False, threaded=True)
+    print(f"QyranEye web app: http://127.0.0.1:{args.port}  (stop: Ctrl+C)")
+    if not args.no_browser:
+        threading.Timer(1.5, lambda: webbrowser.open(f"http://127.0.0.1:{args.port}")).start()
+    app.run(host="127.0.0.1", port=args.port, debug=False, threaded=True)

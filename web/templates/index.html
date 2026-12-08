@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QyranEye — демо</title>
+<title>QyranEye — fall detection in drone video</title>
 <style>
   :root{
     --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#25324d;
@@ -89,42 +89,42 @@
     <div class="logo">Q</div>
     <div>
       <h1>QyranEye</h1>
-      <div class="tag">Загрузите видео с дрона — система найдёт людей и отметит упавших</div>
+      <div class="tag">Upload a drone video: the AI finds every person and flags anyone who falls and stays down. Runs on this computer, no internet needed.</div>
     </div>
   </header>
 
   <div class="card" id="uploadCard">
-    <h2>1. Видео с дрона</h2>
+    <h2>1. Drone video</h2>
     <label class="drop" id="drop">
       <input type="file" id="file" accept="video/*,.mp4,.mov,.avi,.mkv,.m4v" hidden>
-      <div id="dropText"><b>Перетащите видео сюда</b> или нажмите, чтобы выбрать файл</div>
-      <div class="hint">MP4, MOV, AVI, MKV · съёмка с высоты 5–20 м</div>
+      <div id="dropText"><b>Drop a video here</b> or click to choose a file</div>
+      <div class="hint">MP4, MOV, AVI, MKV · filmed from 5–20 m</div>
     </label>
     <div class="preview hidden" id="previewBox">
-      <div class="previewHead"><span class="ok">✓ Видео выбрано</span> — проверьте, что это нужный файл</div>
+      <div class="previewHead"><span class="ok">✓ Video selected</span> · check that it is the right file</div>
       <video id="preview" controls muted playsinline></video>
     </div>
 
-    <div class="label">2. Как снимала камера?</div>
+    <div class="label">2. How was the camera pointing?</div>
     <div class="seg">
       <input type="radio" name="view" id="v_obl" value="oblique" checked>
-      <label for="v_obl">Под углом<small>45–60°, видно людей сбоку</small></label>
+      <label for="v_obl">Tilted<small>45–60°, people seen from the side</small></label>
       <input type="radio" name="view" id="v_nad" value="nadir">
-      <label for="v_nad">Строго сверху<small>камера смотрит вниз</small></label>
+      <label for="v_nad">Straight down<small>the camera looks down</small></label>
       <input type="radio" name="view" id="v_auto" value="auto">
-      <label for="v_auto">Не знаю<small>угадать (ненадёжно при 1–2 людях)</small></label>
+      <label for="v_auto">Not sure<small>guess (unreliable with 1–2 people)</small></label>
     </div>
 
     <div class="row">
-      <div class="file" id="fileName">Файл не выбран</div>
-      <button id="go" disabled>Анализировать</button>
+      <div class="file" id="fileName">No file selected</div>
+      <button id="go" disabled>Analyse</button>
     </div>
     <div class="err hidden" id="uploadErr"></div>
   </div>
 
   <div class="card hidden" id="progressCard">
-    <h2>Идёт анализ…</h2>
-    <div class="muted" id="progressText">Загружаем видео</div>
+    <h2>Analysing…</h2>
+    <div class="muted" id="progressText">Uploading the video</div>
     <div class="bar"><i id="barFill"></i></div>
     <div class="hint" id="progressHint"></div>
   </div>
@@ -132,51 +132,51 @@
   <div id="results" class="hidden">
     <div id="banner"></div>
     <div class="stats">
-      <div class="stat fall"><div class="n" id="sAlarms">0</div><div class="l">Тревоги FALL (падение)</div></div>
-      <div class="stat check"><div class="n" id="sChecks">0</div><div class="l">Сигналы CHECK (лежит без движения)</div></div>
-      <div class="stat"><div class="n" id="sPeople">0</div><div class="l" id="sPeopleL">Людей в кадре</div></div>
-      <div class="stat"><div class="n small" id="sView">—</div><div class="l" id="sViewL">Ракурс</div></div>
+      <div class="stat fall"><div class="n" id="sAlarms">0</div><div class="l">FALL alarms (fall)</div></div>
+      <div class="stat check"><div class="n" id="sChecks">0</div><div class="l">CHECK signals (lying still)</div></div>
+      <div class="stat"><div class="n" id="sPeople">0</div><div class="l" id="sPeopleL">People in frame</div></div>
+      <div class="stat"><div class="n small" id="sView">—</div><div class="l" id="sViewL">Camera view</div></div>
     </div>
 
     <div class="card">
-      <h2>Видео с разметкой</h2>
+      <h2>Annotated video</h2>
       <video id="player" controls playsinline></video>
-      <div class="note hidden" id="codecNote">Браузер не может показать это видео — скачайте его ниже и откройте в QuickTime или VLC.</div>
+      <div class="note hidden" id="codecNote">Your browser cannot play this video: download it below and open it in QuickTime or VLC.</div>
       <div class="tl" id="tl"><canvas id="tlc" height="90"></canvas><div class="cursor" id="cursor"></div></div>
       <div class="legend">
-        <span style="--c:var(--up)">стоит / идёт</span>
-        <span style="--c:var(--lying)">лежит</span>
-        <span style="--c:var(--falling)">возможно упал</span>
-        <span style="--c:var(--fall)">упал — тревога</span>
-        <span class="muted">Высота полосы — сколько людей в кадре. Нажмите, чтобы перейти к моменту.</span>
+        <span style="--c:var(--up)">standing / walking</span>
+        <span style="--c:var(--lying)">lying</span>
+        <span style="--c:var(--falling)">possible fall</span>
+        <span style="--c:var(--fall)">fell: alarm</span>
+        <span class="muted">Bar height = people in frame. Click to jump to that moment.</span>
       </div>
     </div>
 
     <div class="card">
-      <h2>События</h2>
+      <h2>Events</h2>
       <div class="events" id="events"></div>
     </div>
 
     <div class="card">
-      <h2>Что означают цвета рамок</h2>
+      <h2>What the box colours mean</h2>
       <div class="states">
-        <div style="--c:var(--up)"><b>UP</b>стоит или идёт</div>
-        <div style="--c:var(--falling)"><b>FALL?</b>быстро оказался на земле — ждём 4 с</div>
-        <div style="--c:var(--fall)"><b>FALL</b>упал и лежит 4 с без движения — тревога</div>
-        <div style="--c:var(--lying)"><b>LYING</b>лежит, но падения не было</div>
-        <div style="--c:var(--check)"><b>CHECK</b>лежит без движения 10 с — посмотрите</div>
+        <div style="--c:var(--up)"><b>UP</b>standing or walking</div>
+        <div style="--c:var(--falling)"><b>FALL?</b>got to the ground fast: waiting 4 s</div>
+        <div style="--c:var(--fall)"><b>FALL</b>fell and lay still for 4 s: alarm</div>
+        <div style="--c:var(--lying)"><b>LYING</b>lying, but no fall was seen</div>
+        <div style="--c:var(--check)"><b>CHECK</b>lying still for 10 s: please look</div>
       </div>
-      <div class="note">QyranEye подсказывает оператору, куда посмотреть. Это не медицинский диагноз: решение всегда
-        принимает человек. Точнее всего система работает, когда ракурс камеры указан верно.</div>
+      <div class="note">QyranEye shows the operator where to look. It is not a medical diagnosis: a person always
+        makes the decision. It works best when the camera view is set correctly.</div>
     </div>
 
     <div class="card">
-      <h2>Файлы</h2>
+      <h2>Files</h2>
       <div class="downloads" id="downloads"></div>
       <div class="hint" id="techInfo"></div>
     </div>
 
-    <button class="ghost" onclick="location.reload()">Проанализировать другое видео</button>
+    <button class="ghost" onclick="location.reload()">Analyse another video</button>
   </div>
 </div>
 
@@ -186,19 +186,20 @@ const fileInput = $("file"), drop = $("drop"), go = $("go");
 let chosen = null;
 const C = {up:"#22c55e", lying:"#3b82f6", falling:"#facc15", fall:"#ef4444", check:"#fb923c"};
 const fmt = t => { t = Number(t); const m = Math.floor(t/60); return `${String(m).padStart(2,"0")}:${(t%60).toFixed(1).padStart(4,"0")}`; };
-const VIEW = {oblique:"под углом", nadir:"сверху"};
+const VIEW = {oblique:"tilted", nadir:"straight down"};
+const DEVICE = {mps:"Apple GPU (MPS)", cpu:"CPU", cuda:"NVIDIA GPU"};
 
 function pick(f){
   if(!f) return;
   chosen = f;
-  $("fileName").textContent = `${f.name} · ${(f.size/1048576).toFixed(1)} МБ`;
+  $("fileName").textContent = `${f.name} · ${(f.size/1048576).toFixed(1)} MB`;
   go.disabled = false;
   const pv = $("preview");
   if(pv.src) URL.revokeObjectURL(pv.src);
   pv.src = URL.createObjectURL(f);
   $("previewBox").classList.remove("hidden");
   drop.classList.add("compact");
-  $("dropText").innerHTML = "<b>Выбрать другое видео</b> — нажмите или перетащите сюда";
+  $("dropText").innerHTML = "<b>Choose another video</b>: click or drop it here";
 }
 fileInput.onchange = e => pick(e.target.files[0]);
 ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => {e.preventDefault(); drop.classList.add("over");}));
@@ -219,15 +220,15 @@ go.onclick = () => {
     if(e.lengthComputable){
       const p = e.loaded/e.total*100;
       $("barFill").style.width = (p*0.1)+"%";
-      $("progressText").textContent = `Загружаем видео: ${p.toFixed(0)}%`;
+      $("progressText").textContent = `Uploading the video: ${p.toFixed(0)}%`;
     }
   };
   xhr.onload = () => {
     let data = {}; try { data = JSON.parse(xhr.responseText); } catch(e) {}
-    if(xhr.status !== 200) return fail(data.error || "Ошибка загрузки");
+    if(xhr.status !== 200) return fail(data.error || "Upload failed");
     poll(data.job_id);
   };
-  xhr.onerror = () => fail("Нет связи с программой. Она запущена в Терминале?");
+  xhr.onerror = () => fail("Cannot reach the program. Is it running in the Terminal?");
   xhr.send(fd);
 };
 
@@ -241,15 +242,15 @@ function poll(id){
   fetch(`/api/status/${id}`).then(r => r.json()).then(j => {
     if(j.state === "done") return show(id, j.result);
     if(j.state === "error") return fail(j.error);
-    let text = "В очереди…", pct = 10;
-    if(j.state === "loading") text = "Загружаем нейросети (первый запуск может занять минуту)…";
+    let text = "Waiting in the queue…", pct = 10;
+    if(j.state === "loading") text = "Loading the neural networks (the first run can take a minute)…";
     if(j.state === "running"){
       const p = j.duration ? Math.min(j.t / j.duration, 1) : 0;
       pct = 10 + p*90;
-      text = `Анализируем: ${fmt(j.t)} из ${fmt(j.duration)} видео (${(p*100).toFixed(0)}%)`;
+      text = `AI is analysing: ${fmt(j.t)} of ${fmt(j.duration)} (${(p*100).toFixed(0)}%)`;
       if(p > 0.03){
         const left = j.elapsed / p - j.elapsed;
-        $("progressHint").textContent = `Осталось примерно ${left < 60 ? Math.ceil(left) + " с" : Math.ceil(left/60) + " мин"}`;
+        $("progressHint").textContent = `About ${left < 60 ? Math.ceil(left) + " s" : Math.ceil(left/60) + " min"} left`;
       }
     }
     $("barFill").style.width = pct + "%";
@@ -291,17 +292,17 @@ function show(id, r){
 
   const nA = r.alarms.length, nC = r.checks.length;
   $("banner").innerHTML =
-    (nA ? `<div class="banner alarm">⚠ Обнаружено падение: ${nA}. Первая тревога на ${fmt(r.alarms[0].alarm_s)}.</div>`
-        : `<div class="banner calm">Падений не обнаружено${nC ? ", но есть сигналы CHECK — посмотрите их ниже" : ""}.</div>`)
-    + (!r.complete ? `<div class="banner warn">Видео обработано не полностью — результаты только до места остановки.</div>` : "")
-    + (r.view_requested === "auto" && !r.view_sure ? `<div class="banner warn">Ракурс определён неуверенно (мало людей). Если камера смотрела иначе, запустите ещё раз с выбранным ракурсом: от этого зависит точность.</div>` : "");
+    (nA ? `<div class="banner alarm">⚠ Fall detected: ${nA} alarm${nA > 1 ? "s" : ""}. First alarm at ${fmt(r.alarms[0].alarm_s)}.</div>`
+        : `<div class="banner calm">No falls detected${nC ? ", but there are CHECK signals: see them below" : ""}.</div>`)
+    + (!r.complete ? `<div class="banner warn">The video was not processed to the end: results only up to where it stopped.</div>` : "")
+    + (r.view_requested === "auto" && !r.view_sure ? `<div class="banner warn">The camera view was guessed with low confidence (few people). If the camera pointed differently, run again with the view selected: accuracy depends on it.</div>` : "");
 
   $("sAlarms").textContent = nA;
   $("sChecks").textContent = nC;
   $("sPeople").textContent = r.people_max;
-  $("sPeopleL").textContent = `Людей в кадре максимум (в среднем ${r.people_avg})`;
+  $("sPeopleL").textContent = `People in frame, max (average ${r.people_avg})`;
   $("sView").textContent = VIEW[r.view] || "—";
-  $("sViewL").textContent = r.view_requested === "auto" ? "Ракурс (определён автоматически)" : "Ракурс (указан вами)";
+  $("sViewL").textContent = r.view_requested === "auto" ? "Camera view (detected automatically)" : "Camera view (set by you)";
 
   const player = $("player");
   player.src = base + r.files.video;
@@ -319,17 +320,17 @@ function show(id, r){
   const items = [
     ...r.alarms.map(e => ({t: +e.alarm_s, html: `
       ${e.snapshot ? `<img src="${base}snapshots/${e.snapshot}" alt="">` : ""}
-      <div><div><span class="time">${fmt(e.alarm_s)}</span><span class="badge fall">FALL · ТРЕВОГА</span></div>
-        <div class="t">Человек #${e.track_id} упал и не встаёт</div>
-        <div class="muted">Падение началось на ${fmt(e.fall_start_s)}, тревога через ${(e.alarm_s - e.fall_start_s).toFixed(1)} с
-        ${e.fall_speed ? ` · скорость падения ${(+e.fall_speed).toFixed(2)} роста/с` : ""}</div></div>`})),
+      <div><div><span class="time">${fmt(e.alarm_s)}</span><span class="badge fall">FALL · ALARM</span></div>
+        <div class="t">Person #${e.track_id} fell and is not getting up</div>
+        <div class="muted">The fall started at ${fmt(e.fall_start_s)}, alarm ${(e.alarm_s - e.fall_start_s).toFixed(1)} s later
+        ${e.fall_speed ? ` · fall speed ${(+e.fall_speed).toFixed(2)} body heights/s` : ""}</div></div>`})),
     ...r.checks.map(e => ({t: +e.check_s, html: `
       ${e.snapshot ? `<img src="${base}snapshots/${e.snapshot}" alt="">` : ""}
       <div><div><span class="time">${fmt(e.check_s)}</span><span class="badge check">CHECK</span></div>
-        <div class="t">Человек #${e.track_id} лежит без движения 10 с</div>
-        <div class="muted">Падения система не видела (мог лечь сам или упасть медленно). Посмотрите сами.</div></div>`})),
+        <div class="t">Person #${e.track_id} has been lying still for 10 s</div>
+        <div class="muted">No fall was seen (the person may have lain down or collapsed slowly). Please take a look.</div></div>`})),
   ].sort((a, b) => a.t - b.t);
-  if(!items.length) box.innerHTML = `<div class="muted">Тревог и сигналов CHECK нет. Всех найденных людей и их состояния видно на видео выше.</div>`;
+  if(!items.length) box.innerHTML = `<div class="muted">No alarms or CHECK signals. Every person found and their state is shown in the video above.</div>`;
   items.forEach(it => {
     const d = document.createElement("div");
     d.className = "ev"; d.innerHTML = it.html; d.onclick = () => seek(it.t);
@@ -337,10 +338,10 @@ function show(id, r){
   });
 
   const dl = $("downloads");
-  [["Видео с разметкой", r.files.video], ["Тревоги (CSV)", r.files.events], ["Сигналы CHECK (CSV)", r.files.checks]]
+  [["Annotated video", r.files.video], ["Alarms (CSV)", r.files.events], ["CHECK signals (CSV)", r.files.checks]]
     .forEach(([label, f]) => dl.insertAdjacentHTML("beforeend", `<a href="${base}${f}?download=1">⬇ ${label}</a>`));
-  $("techInfo").textContent = `${r.video_name} · ${r.width}×${r.height}, ${r.fps} к/с, ${fmt(r.duration)} · обработано за ${Math.round(r.processing_s)} с на ${r.device}`
-    + (r.cancelled ? ` · ${r.cancelled} подозрений на падение отменено проверкой` : "");
+  $("techInfo").textContent = `${r.video_name} · ${r.width}×${r.height}, ${r.fps} fps, ${fmt(r.duration)} · processed in ${Math.round(r.processing_s)} s on ${DEVICE[r.device] || r.device}`
+    + (r.cancelled ? ` · ${r.cancelled} suspected fall${r.cancelled > 1 ? "s" : ""} cancelled by the check` : "");
 }
 </script>
 </body>
