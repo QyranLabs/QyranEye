@@ -33,3 +33,9 @@ runs/
 
 # Статьи для команды храним в git
 !docs/papers/*.pdf
+
+# Документация для Infomatrix храним в git (собирается из docs/infomatrix/*.html)
+!docs/infomatrix/*.pdf
+
+# веб-демо: загруженные видео и результаты
+web/runs/
