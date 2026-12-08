@@ -149,21 +149,45 @@ def dress(bm, rng, data, male, race, age):
     return used
 
 
+# Рост тела MPFB (м) при macro height 0.2/0.35/0.5/0.65/0.8 — замерено в Blender 5.3 (age 0.5, scale 0.1).
+# Зависит от пола и расы, поэтому macro height подбираем по нужному росту в метрах.
+_H_KNOTS = (0.2, 0.35, 0.5, 0.65, 0.8)
+_H_TABLE = {
+    (False, "asian"): (1.28, 1.39, 1.50, 1.70, 1.91), (False, "caucasian"): (1.40, 1.50, 1.61, 1.81, 2.02),
+    (False, "african"): (1.46, 1.57, 1.67, 1.87, 2.08), (True, "asian"): (1.42, 1.53, 1.63, 1.83, 2.04),
+    (True, "caucasian"): (1.54, 1.65, 1.75, 1.95, 2.16), (True, "african"): (1.60, 1.71, 1.81, 2.01, 2.23),
+}
+
+
+def _macro_height(male, race, metres):
+    hs = _H_TABLE[(male, race)]
+    for i in range(len(hs) - 1):
+        if metres <= hs[i + 1] or i == len(hs) - 2:
+            t = (metres - hs[i]) / (hs[i + 1] - hs[i])
+            return min(1.0, max(0.0, _H_KNOTS[i] + t * (_H_KNOTS[i + 1] - _H_KNOTS[i])))
+
+
 def make_person(rng, name="actor"):
     macro = TargetService.get_default_macro_info_dict()
-    macro["gender"] = rng.choice([0.0, 0.0, 1.0, 1.0, 0.5])
-    macro["height"] = rng.uniform(0.35, 0.65) if macro["gender"] >= 0.5 else rng.uniform(0.5, 0.8)   # ~1.55–1.90 м
+    male = rng.random() < 0.5
+    race = rng.choice(["caucasian", "caucasian", "asian", "asian", "african"])
+    # реальный рост взрослых: мужчины ~1.75 ± 0.07 м, женщины ~1.63 ± 0.06 м
+    metres = min(1.90, max(1.62, rng.gauss(1.75, 0.07))) if male else min(1.76, max(1.52, rng.gauss(1.63, 0.06)))
+    macro["gender"] = 1.0 if male else 0.0
+    macro["race"] = {"asian": 0.0, "caucasian": 0.0, "african": 0.0}; macro["race"][race] = 1.0
+    macro["height"] = _macro_height(male, race, metres)
     macro["weight"] = rng.uniform(0.3, 0.75)
     macro["muscle"] = rng.uniform(0.3, 0.7)
     macro["age"] = rng.uniform(0.3, 0.7)
     data = _mpfb_data()
-    male = macro["gender"] >= 0.5
-    race = rng.choice(["caucasian", "caucasian", "asian", "asian", "african"])
     age = "young" if macro["age"] < 0.55 else "middleage"
-    if data:
-        macro["race"] = {"asian": 0.0, "caucasian": 0.0, "african": 0.0}; macro["race"][race] = 1.0
-        macro["gender"] = 1.0 if male else 0.0
     bm = HumanService.create_human(scale=0.1, macro_detail_dict=macro)
+    bpy.context.view_layer.update()
+    miss = metres - bm.dimensions.z                      # вес/возраст тоже меняют рост — одна поправка
+    if abs(miss) > 0.02:
+        bpy.data.objects.remove(bm)
+        macro["height"] = _macro_height(male, race, metres + miss)
+        bm = HumanService.create_human(scale=0.1, macro_detail_dict=macro)
     bm.name = name
     _attr_rest(bm)
     HumanService.add_builtin_rig(bm, "mixamo")
