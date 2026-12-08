@@ -11,7 +11,7 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 ## Map
 - `main.py` → `video_pipeline.py` (detector, BoT-SORT tracker, keypoints on crops for people ≥ 80 px, video + CSV)
   → `fall_logic.py` (`FallMonitor`: view oblique/nadir, pose zone UP/MID/DOWN from box shape + torso angle,
-  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = still 10 s, or FALL? seen in fragments 10 s (`partly`), or lost after lying ≥ 2 s (`lost`)).
+  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = still 10 s, or FALL? seen in fragments 10 s (`partly`), or lost after lying ≥ 2 s (`lost`); top-down (nadir) FALL becomes CHECK `nadir` — `nadir_fall_as_check: true`, on since 8 Dec 2026).
 - `config.yaml` — all thresholds. Default detector `yolo26s.pt`. Fine-tuned detector `runs/detect/det_zoom/weights/best.pt`
   is NOT switched on (finds more people, but no more falls and confuses lie-down with fall more often);
   test configs in `eval_results/det_ft/config_*.yaml` (assist variant = candidate).
@@ -27,8 +27,8 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 - `.venv/bin/python eval/synthetic_falls.py config.yaml eval_results/syn_old` — OmniFall synthetic (AI-generated):
   oblique flagged falls 32/90, lie_down 10/84. `eval/probe_fall_signals.py` logs fall-vs-lie signals.
 - `.venv/bin/python eval/web_check.py` — 17 web clips (YouTube CCTV/doorbell falls, Pexels drone-from-above lying/sitting),
-  expectations fixed in `eval/sets/web.csv` before first run; measurement only. Dec 2026: 12/16 as expected
-  (misses: fainting collapse = slow → LYING; nadir yoga lie-down → false FALL). `eval/gmdcsa_probe.py` — real indoor
+  expectations fixed in `eval/sets/web.csv` before first run; measurement only. Dec 2026: 13/16 as expected
+  (misses: fainting collapse = slow → LYING; collapse from crouch lost by detector; FALL on already-lying person after ID hand-over). `eval/gmdcsa_probe.py` — real indoor
   falls (GMDCSA-24): fall vs lie_down speeds overlap (1.02 vs 1.14 heights/s), holdout subjects 2,3 untouched.
 - Own footage: `fimi/videos/<view>/` + `fimi/labels.csv` → `tools/check_footage.py` → `main.py ... --view oblique` → `eval/fall_recall.py`.
   Plan: `docs/shooting_plan.md` (section 0 = phone from a balcony).

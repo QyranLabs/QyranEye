@@ -46,9 +46,14 @@ def box(w, h, cx=500, cy=500):
     return (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 
 
+# Сценарии N*/V* проверяют саму цепочку падения сверху, поэтому идут с nadir_fall_as_check выключенным;
+# с включённым флагом (по умолчанию в config.yaml) FALL сверху становится CHECK nadir — это проверяет C9.
+RAW = dict(nadir_fall_as_check=False)
+
+
 def run(name, timeline, expect_final, expect_alarms, view="oblique", secs=20):
     """timeline: t -> (tid, box, kpts|None) или None"""
-    m = FallMonitor(cfg_with(camera_view=view), FPS); states = []
+    m = FallMonitor(cfg_with(camera_view=view, **RAW), FPS); states = []
     for i in range(int(secs * FPS)):
         t = i / FPS
         item = timeline(t)
@@ -235,8 +240,8 @@ check_case("C7 споткнулся, встал, ушёл -> без CHECK",
 check_case("C8 упал, сразу пропал 2.5 с, новый номер -> только CHECK still (позже)",
            lambda t: None if 3.6 < t < 6.1 else (1 if t < 4 else 2, STAND if t < 3.3 else LIE, None), 1)
 
-# C9: сверху упал (= быстро лёг), флаг nadir_fall_as_check -> вместо тревоги CHECK nadir; без флага — тревога (N1)
-m9 = FallMonitor(cfg_with(camera_view="nadir", nadir_fall_as_check=True), FPS)
+# C9: сверху упал (= быстро лёг), флаг nadir_fall_as_check (по умолчанию) -> вместо тревоги CHECK nadir; без флага — тревога (N1)
+m9 = FallMonitor(cfg_with(camera_view="nadir"), FPS)   # флаг из config.yaml (включён)
 for i in range(int(20 * FPS)):
     m9.update(i / FPS, [(1, nad(i / FPS, 3, .5, 32, 95), None)])
 ok9 = len(m9.events) == 0 and [c["reason"] for c in m9.checks] == ["nadir"]
@@ -286,7 +291,7 @@ print("=== auto ===")
 def scene(name, falling, others, expect_view, objects=None, secs=20):
     """Сцена из нескольких людей: falling(t) -> рамка падающего (id 1), others — рамки
     стоящих (id 2, 3, ...), objects — рамки предметов только в первых 2 кадрах."""
-    m = FallMonitor(cfg_with(camera_view="auto"), FPS)
+    m = FallMonitor(cfg_with(camera_view="auto", **RAW), FPS)
     for i in range(int(secs * FPS)):
         t = i / FPS
         people = [(1, falling(t), None)] + [(k + 2, b, None) for k, b in enumerate(others)]
