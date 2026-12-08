@@ -170,7 +170,7 @@ h1{{font-size:22px;margin:0 0 4px}} .sum{{color:#555;margin:0 0 16px}}
 img.zoom{{width:220px}} figcaption{{font-size:12px;color:#666}} a{{color:#0b5bd3}} .gps{{color:#999;margin-left:14px;font-size:13px}}
 </style></head><body>
 <h1>QyranEye — тревоги для оператора</h1>
-<p class="sum">Тревог FALL: {n_fall} · сигналов CHECK (лежит без движения): {len(items) - n_fall} · папка {html.escape(res.name)}/.
+<p class="sum">Тревог FALL: {n_fall} · сигналов CHECK «проверить» (причина — в карточке): {len(items) - n_fall} · папка {html.escape(res.name)}/.
 Решение всегда за человеком: система подсказывает, куда смотреть.</p>
 {''.join(cards) or '<p>Тревог нет.</p>'}
 </body></html>"""
