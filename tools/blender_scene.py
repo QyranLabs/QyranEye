@@ -252,6 +252,7 @@ def main():
     ap.add_argument("--frames", type=int, default=0, help="0 = по длине действия")
     ap.add_argument("--still", action="store_true", help="один кадр PNG (проверка)")
     ap.add_argument("--still_s", type=float, default=-1, help="секунда для --still (по умолчанию — конец)")
+    ap.add_argument("--simple_env", action="store_true", help="старое простое окружение (без Poly Haven)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     rng = random.Random(a.seed)
@@ -261,9 +262,13 @@ def main():
     cam_yaw = rng.uniform(0, 360)
     back = a.height / math.tan(math.radians(a.pitch)) if a.pitch < 89.5 else 0.0
     cam_xy = (-back * math.sin(math.radians(cam_yaw)), -back * math.cos(math.radians(cam_yaw)))
-    ground(a.env, rng)
-    props(a.env, rng, cam_xy, a.height)
-    light = sky_and_sun(a.env, rng)
+    import blender_env
+    if blender_env.available() and not a.simple_env:      # реалистичное окружение (Poly Haven)
+        light = blender_env.build(a.env, rng, cam_xy, a.height)
+    else:
+        ground(a.env, rng)
+        props(a.env, rng, cam_xy, a.height)
+        light = sky_and_sun(a.env, rng)
     actor = blender_human.make_person(rng, name="actor")
     if a.mocap:
         import blender_mocap as MC

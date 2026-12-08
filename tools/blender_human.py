@@ -87,19 +87,99 @@ CLOTH = [(0.6, 0.05, 0.05), (0.05, 0.1, 0.45), (0.9, 0.9, 0.88), (0.05, 0.05, 0.
          (0.8, 0.55, 0.1), (0.35, 0.35, 0.4), (0.5, 0.1, 0.4), (0.1, 0.45, 0.6), (0.55, 0.45, 0.35)]
 
 
+MPFB_DATA = None
+
+
+def _mpfb_data():
+    """Папка данных MPFB с наборами MakeHuman (кожа, волосы, одежда, CC0). None — наборов нет."""
+    global MPFB_DATA
+    if MPFB_DATA is None:
+        from pathlib import Path
+        d = Path(bpy.utils.resource_path("USER")) / "mpfb" / "data"
+        MPFB_DATA = d if (d / "clothes").is_dir() and (d / "skins").is_dir() else False
+    return MPFB_DATA or None
+
+
+OUTFITS = {
+    "male": dict(suits=["male_casualsuit01", "male_casualsuit02", "male_casualsuit03", "male_casualsuit04",
+                        "male_casualsuit05", "male_casualsuit06", "male_worksuit01"],
+                 tops=["namuhekam_male_polo_shirt", "elvs_crude_t-shirt_male", "toigo_basic_tucked_t-shirt",
+                       "toigo_fisherman_sweater"],
+                 bottoms=["cortu_cargo_pants", "toigo_wool_pants", "cortu_jeans_shorts"],
+                 shoes=["shoes01", "shoes02", "shoes03", "shoes04", "shoes05", "shoes06", "toigo_ankle_boots_male"],
+                 hair=["short01", "short02", "short03", "short04", "afro01"]),
+    "female": dict(suits=["female_casualsuit01", "female_casualsuit02", "female_sportsuit01"],
+                   tops=["joepal_crude_t-shirt_female", "toigo_basic_tucked_t-shirt", "toigo_fisherman_sweater",
+                         "toigo_keyhole_tank_top"],
+                   bottoms=["toigo_harem_pants", "toigo_wool_pants", "cortu_jeans_shorts", "cortu_cargo_pants"],
+                   shoes=["toigo_flats", "toigo_ballet_flats", "toigo_ankle_boots_female", "shoes01", "shoes03"],
+                   hair=["bob01", "bob02", "long01", "ponytail01", "braid01", "short02"]),
+}
+
+
+def _mhclo(data, kind, name):
+    d = data / kind / name
+    f = next(d.glob("*.mhclo"), None) if d.is_dir() else None
+    return str(f) if f else None
+
+
+def dress(bm, rng, data, male, race, age):
+    """Кожа, брови, волосы, одежда из наборов MakeHuman (на сетку со скелетом)."""
+    sex = "male" if male else "female"
+    skin = data / "skins" / f"{age}_{race}_{sex}"
+    mat = next(skin.glob("*.mhmat"), None)
+    if mat:
+        HumanService.set_character_skin(str(mat), bm, skin_type="MAKESKIN")
+    o = OUTFITS[sex]
+    items = [("Eyebrows", f"eyebrow{rng.randint(1, 12):03d}", "eyebrows"), ("Hair", rng.choice(o["hair"]), "hair")]
+    if rng.random() < 0.4:
+        items.append(("Clothes", rng.choice(o["suits"]), "clothes"))
+    else:
+        items += [("Clothes", rng.choice(o["tops"]), "clothes"), ("Clothes", rng.choice(o["bottoms"]), "clothes")]
+    items.append(("Clothes", rng.choice(o["shoes"]), "clothes"))
+    used = []
+    for typ, name, folder in items:
+        f = _mhclo(data, folder, name)
+        if f:
+            try:
+                HumanService.add_mhclo_asset(f, bm, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
+                used.append(name)
+            except Exception as e:                      # одна вещь не загрузилась — человек без неё, не падаем
+                print("asset fail", name, e)
+    return used
+
+
 def make_person(rng, name="actor"):
     macro = TargetService.get_default_macro_info_dict()
     macro["gender"] = rng.choice([0.0, 0.0, 1.0, 1.0, 0.5])
-    macro["height"] = rng.uniform(0.3, 0.6)
+    macro["height"] = rng.uniform(0.35, 0.65) if macro["gender"] >= 0.5 else rng.uniform(0.5, 0.8)   # ~1.55–1.90 м
     macro["weight"] = rng.uniform(0.3, 0.75)
     macro["muscle"] = rng.uniform(0.3, 0.7)
     macro["age"] = rng.uniform(0.3, 0.7)
+    data = _mpfb_data()
+    male = macro["gender"] >= 0.5
+    race = rng.choice(["caucasian", "caucasian", "asian", "asian", "african"])
+    age = "young" if macro["age"] < 0.55 else "middleage"
+    if data:
+        macro["race"] = {"asian": 0.0, "caucasian": 0.0, "african": 0.0}; macro["race"][race] = 1.0
+        macro["gender"] = 1.0 if male else 0.0
     bm = HumanService.create_human(scale=0.1, macro_detail_dict=macro)
     bm.name = name
     _attr_rest(bm)
     HumanService.add_builtin_rig(bm, "mixamo")
     arm = bm.parent
     arm.name = name + ".rig"
+    if data:                                             # реалистичный вид из наборов MakeHuman
+        used = dress(bm, rng, data, male, race, age)
+        arm.rotation_mode = "QUATERNION"
+        for pb in arm.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+        bones = arm.data.bones
+        hz = lambda b: bones[B + b].head_local.z
+        info = dict(height=round(bm.dimensions.z, 2), hip=hz("LeftUpLeg"), thigh=hz("LeftUpLeg") - hz("LeftLeg"),
+                    shin=hz("LeftLeg") - hz("LeftFoot"), sex="m" if male else "f", race=race, outfit=used)
+        arm["info"] = str(info)
+        return dict(arm=arm, mesh=bm, info=info)
     bones = arm.data.bones
     hz = lambda b: bones[B + b].head_local.z
     z = dict(waist=hz("Spine") + 0.02, neck=hz("Neck") - 0.02, knee=hz("LeftLeg"), ankle=hz("LeftFoot"),
