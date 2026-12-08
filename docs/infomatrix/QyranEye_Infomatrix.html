@@ -2,185 +2,418 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>QyranEye — Infomatrix documentation</title>
+<title>QyranEye: AI fall detection in drone video (INFOMATRIX-ASIA 2027, AI Solutions)</title>
+<!-- Build the PDF: Chrome headless --print-to-pdf --no-pdf-header-footer (see README, section "Infomatrix") -->
 <style>
-  @page { size: A4; margin: 18mm 18mm 18mm 18mm; }
-  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #1a1d23; }
-  h1 { font-size: 26pt; margin: 0 0 4pt; }
-  h2 { font-size: 16pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid #c0392b; }
-  h3 { font-size: 12.5pt; margin: 12pt 0 4pt; break-after: avoid; page-break-after: avoid; }
-  h2 { break-after: avoid; page-break-after: avoid; }
-  li, tr { break-inside: avoid; }
-  p { margin: 0 0 7pt; }
-  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
-  li { margin-bottom: 3pt; }
-  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 10pt; }
-  th, td { border: 1px solid #c9ced6; padding: 4pt 6pt; text-align: left; vertical-align: top; }
-  th { background: #eef1f5; }
-  figure { margin: 8pt 0 12pt; page-break-inside: avoid; }
-  figure img { width: 100%; border: 1px solid #c9ced6; }
-  figcaption { font-size: 9.5pt; color: #4a5160; margin-top: 3pt; }
-  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; }
-  .cover .sub { font-size: 14pt; color: #4a5160; margin-bottom: 24pt; }
-  .cover img { width: 100%; border: 1px solid #c9ced6; margin-bottom: 20pt; }
-  .meta td { border: none; padding: 2pt 8pt 2pt 0; font-size: 11pt; }
-  .meta td:first-child { color: #4a5160; width: 30%; }
-  .pb { page-break-before: always; }
-  .flow { break-inside: avoid; page-break-inside: avoid; display: flex; gap: 4pt; align-items: stretch; margin: 8pt 0 12pt; font-size: 9pt; }
-  .flow div { flex: 1; border: 1px solid #c9ced6; border-radius: 4pt; padding: 5pt; background: #f7f8fa; }
-  .flow b { display: block; font-size: 9.5pt; margin-bottom: 2pt; }
-  .flow .ai { border-color: #c0392b; background: #fdf1ef; }
-  .two { display: flex; gap: 10pt; }
-  .two figure { flex: 1; }
-  .note { background: #f7f8fa; border-left: 3px solid #c0392b; padding: 6pt 9pt; margin: 8pt 0; font-size: 10pt; }
-  code { font-family: Menlo, monospace; font-size: 9.5pt; background: #eef1f5; padding: 0 2pt; }
+  @page { size: A4; margin: 15mm 16mm 15mm 16mm; }
+  @page :first { margin: 0; }
+  :root { --ink:#141821; --muted:#5b6474; --line:#d9dee7; --soft:#f4f6f9; --accent:#d9700f; --amber:#f2b134;
+          --red:#d92d2d; --green:#16a34a; --blue:#2f6fd6; --orange:#ea7a12; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin:0; font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif; font-size:10.3pt; line-height:1.45; color:var(--ink); }
+  h1 { font-size:20pt; margin:0 0 8pt; letter-spacing:-.01em; }
+  h1 .num { color:var(--accent); margin-right:6pt; }
+  h2 { font-size:12.5pt; margin:13pt 0 5pt; break-after:avoid; }
+  h2 .num { color:var(--accent); margin-right:4pt; }
+  p { margin:0 0 6pt; }
+  ul { margin:0 0 7pt; padding-left:15pt; } li { margin-bottom:2.5pt; }
+  b, strong { font-weight:650; }
+  .lead { font-size:11.4pt; line-height:1.45; color:#222837; margin-bottom:9pt; }
+  .pb { break-before: page; }
+  .avoid { break-inside: avoid; }
+  table { border-collapse:collapse; width:100%; font-size:9.2pt; margin:4pt 0 9pt; break-inside:avoid; }
+  th, td { border-bottom:1px solid var(--line); padding:3.6pt 5pt; text-align:left; vertical-align:top; }
+  th { font-size:8.4pt; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:1.5px solid #b9c0cc; }
+  td.n { white-space:nowrap; font-weight:650; }
+  figure { margin:6pt 0 10pt; break-inside:avoid; }
+  figure img { width:100%; display:block; border-radius:4pt; border:1px solid var(--line); }
+  figcaption { font-size:8.7pt; color:var(--muted); margin-top:3.5pt; line-height:1.35; }
+  figcaption b { color:var(--ink); }
+  .ref { color:var(--accent); font-weight:650; }
+  .cols { display:flex; gap:12pt; } .cols > * { flex:1; min-width:0; }
+  .box { background:var(--soft); border-radius:6pt; padding:7pt 10pt; margin:4pt 0 8pt; break-inside:avoid; }
+  .box h3 { font-size:8.8pt; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); margin:0 0 4pt; }
+  .fact { display:flex; gap:10pt; margin:6pt 0 3pt; }
+  .fact div { flex:1; background:var(--soft); border-radius:6pt; padding:6pt 9pt; }
+  .fact .v { font-size:19pt; font-weight:800; color:var(--accent); line-height:1.1; }
+  .fact .k { font-size:8.6pt; color:var(--muted); margin-top:2pt; line-height:1.3; }
+  .note { font-size:8.9pt; color:#3d4452; border-left:2.5pt solid var(--amber); padding:2pt 0 2pt 8pt; margin:6pt 0 9pt; break-inside:avoid; }
+  .tag { display:inline-block; font-size:6.8pt; font-weight:800; letter-spacing:.05em; padding:1pt 4pt; border-radius:3pt; vertical-align:1pt; }
+  .tag.ai { background:var(--amber); color:#2a1a00; } .tag.own { background:var(--blue); color:#fff; }
+  code { font-family:Menlo,Consolas,monospace; font-size:8.4pt; background:#eef1f5; padding:0 2.5pt; border-radius:2pt; }
+  .small { font-size:8.7pt; color:var(--muted); }
+  figure.w94 { width:94%; margin-left:auto; margin-right:auto; }
+  figure.w90 { width:90%; margin-left:auto; margin-right:auto; }
+  figure.fig1 img { aspect-ratio:1920/840; object-fit:cover; object-position:50% 100%; }
+
+  /* title page */
+  .cover { height:297mm; width:210mm; position:relative; background:#0b1220; color:#e8edf6; overflow:hidden; break-after:page; }
+  .cover .hero { position:absolute; left:0; right:0; top:0; height:155mm; background-size:cover; background-position:center 45%; }
+  .cover .fade { position:absolute; left:0; right:0; top:62mm; height:94mm; background:linear-gradient(180deg, rgba(11,18,32,0) 0%, #0b1220 92%); }
+  .cover .inner { position:absolute; left:18mm; right:18mm; top:122mm; }
+  .cover .logo { width:15mm; height:15mm; border-radius:4mm; background:linear-gradient(135deg,#f2b134,#e0761c); color:#1a1204; font-weight:900; font-size:22pt; display:flex; align-items:center; justify-content:center; margin-bottom:6mm; }
+  .cover .kicker { font-size:9pt; letter-spacing:.2em; text-transform:uppercase; color:#f2b134; font-weight:700; }
+  .cover h1 { font-size:46pt; color:#fff; margin:3mm 0 2mm; letter-spacing:-.02em; }
+  .cover .tagline { font-size:16pt; color:#c9d3e4; line-height:1.3; max-width:160mm; }
+  .cover table { margin-top:10mm; font-size:10pt; color:#dfe6f2; }
+  .cover td { border-bottom:1px solid #24304a; padding:5pt 0; }
+  .cover td:first-child { color:#8d9ab3; width:36mm; }
+  .cover a { color:#ffd58a; text-decoration:none; }
+  .cover .toc { position:absolute; left:18mm; right:18mm; bottom:13mm; font-size:8.8pt; color:#8d9ab3; }
+  .cover .credit { position:absolute; right:5mm; top:148mm; font-size:6.5pt; color:rgba(255,255,255,.6); }
+
+  /* user flow strip */
+  .flow { display:flex; gap:6pt; margin:6pt 0 3pt; break-inside:avoid; }
+  .flow > div { flex:1; min-width:0; }
+  .flow img { width:100%; border-radius:4pt; border:1px solid var(--line); display:block; }
+  .flow .s { font-size:8.5pt; margin-top:3pt; line-height:1.3; }
+  .flow .s b { color:var(--accent); }
+
+  /* architecture diagram */
+  .arch { border:1px solid var(--line); border-radius:6pt; padding:9pt; margin:6pt 0 4pt; font-size:8.4pt; line-height:1.3; break-inside:avoid; }
+  .arch .row { display:flex; align-items:stretch; gap:5pt; }
+  .arch .col { flex:1; min-width:0; }
+  .arch .blk { border:1px solid #c9d0db; border-radius:5pt; padding:5pt 6pt; background:#fff; }
+  .arch .blk.ai { border-color:var(--amber); background:#fff8ea; }
+  .arch .blk.own { border-color:#9bb7e6; background:#f1f6ff; }
+  .arch .blk.io { background:var(--soft); }
+  .arch .blk b { display:block; font-size:8.8pt; margin-bottom:1pt; }
+  .arch .arr { display:flex; align-items:center; color:#8d96a6; font-size:12pt; }
+  .arch .lbl { font-size:7.2pt; font-weight:800; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; margin:0 0 3pt; }
+  .arch .pipe { border:1.5px dashed #b9c0cc; border-radius:6pt; padding:6pt; flex:4.2; min-width:0; }
+  .arch .pipe .row { gap:4pt; }
+
+  /* fall-speed chart */
+  .chart { margin:4pt 0 2pt; font-size:8.5pt; break-inside:avoid; }
+  .chart .r { display:flex; align-items:center; margin:3pt 0; }
+  .chart .l { width:122pt; color:#2a303c; line-height:1.2; }
+  .chart .t { flex:1; position:relative; height:12pt; background:#f1f3f7; border-radius:2pt; }
+  .chart .bar { position:absolute; left:0; top:0; bottom:0; border-radius:2pt; }
+  .chart .v { position:absolute; top:0; font-weight:700; font-size:8.3pt; line-height:12pt; padding:0 3pt 0 4pt; background:#f1f3f7; z-index:1; }
+  .chart .thr { position:absolute; top:-4pt; bottom:-4pt; border-left:1.5pt dashed var(--red); }
+  .chart .axis { margin-left:122pt; position:relative; height:12pt; color:var(--muted); font-size:7.4pt; }
+  .chart .axis span { position:absolute; transform:translateX(-50%); top:1pt; }
+
+  /* states */
+  .states { display:flex; flex-direction:column; gap:4pt; margin:5pt 0 8pt; font-size:8.4pt; line-height:1.3; }
+  .states div { border-left:3pt solid var(--c); background:var(--soft); border-radius:3pt; padding:4pt 6pt; }
+  .states b { font-size:8.9pt; margin-right:4pt; }
+
+  .appendix h1 { font-size:15pt; }
+  .appendix td, .appendix li { font-size:9pt; }
 </style>
 </head>
 <body>
 
+<!-- ================= TITLE PAGE (not counted) ================= -->
 <section class="cover">
-  <h1>QyranEye</h1>
-  <div class="sub">AI fall detection in drone video for search and rescue</div>
-  <img src="img/snow_alarm.jpg" alt="QyranEye raises a FALL alarm for a person who fell in the snow">
-  <table class="meta">
-    <tr><td>Team</td><td>QyranLabs: Yertugan, Zhangir, Nadir</td></tr>
-    <tr><td>Type of application</td><td>Web application (video upload) + desktop command-line tool</td></tr>
-    <tr><td>AI component</td><td>Neural-network person detection, body keypoints and posture classification (YOLO26), multi-object tracking</td></tr>
-    <tr><td>Working prototype</td><td>https://conrad-qyran.pages.dev</td></tr>
-    <tr><td>Source code</td><td>https://github.com/QyranLabs/QyranEye</td></tr>
-  </table>
+  <div class="hero" style="background-image:url('img/hero_drone.jpg')"></div>
+  <div class="fade"></div>
+  <div class="credit">Drone video: Okutama-Action dataset, processed by QyranEye</div>
+  <div class="inner">
+    <div class="logo">Q</div>
+    <div class="kicker">INFOMATRIX-ASIA 2027 · Section: AI Solutions</div>
+    <h1>QyranEye</h1>
+    <div class="tagline">AI that finds people who fell in drone video, so rescuers check the right spot first</div>
+    <table>
+      <tr><td>Team</td><td>QyranLabs: Yertugan, Zhangir, Nadir</td></tr>
+      <tr><td>Application</td><td>Web application that runs offline on a laptop, a command-line tool and an online demo</td></tr>
+      <tr><td>AI component</td><td>Neural networks find, track and read the posture of every person (YOLO26, BoT-SORT, our fine-tuned classifier)</td></tr>
+      <tr><td>Source code</td><td><a href="https://github.com/QyranLabs/QyranEye">github.com/QyranLabs/QyranEye</a></td></tr>
+      <tr><td>Online demo</td><td><a href="https://zhangir954--qyraneye-ui.us-east.modal.run">zhangir954--qyraneye-ui.us-east.modal.run</a> (videos up to 30 s)</td></tr>
+    </table>
+  </div>
+  <div class="toc">1 Problem · 2 Solution · 3 Conclusion · 4 Screenshots · Appendix A: Sources and third-party components · Appendix B: AI Use Declaration</div>
 </section>
 
-<h2 class="pb">1. Problem</h2>
-<p>Drones are now a standard tool for search and rescue teams, mountain and ski patrols, and security services. A drone can cover a large area quickly, but somebody still has to <b>watch the video</b>. After a flight, rescuers review long recordings by eye. From 10–20 metres a person is only a few dozen pixels tall, and a person lying on the ground is even easier to miss among rocks, snow, grass or cars.</p>
-<p>The moment that matters most is <b>a fall followed by lying still</b>: the person may be injured or unconscious and needs help first. Today nothing points the operator to that moment. They have to notice it themselves, which is slow and tiring and depends on attention.</p>
-<h3>Who has this problem</h3>
-<ul>
-  <li><b>Search and rescue services</b> reviewing footage after search flights in mountains, steppe and forests.</li>
-  <li><b>Ski resorts and mountain patrols</b> watching slopes and off-piste areas.</li>
-  <li><b>Security of large sites</b> (construction sites, quarries, industrial areas) where workers can fall and stay unnoticed.</li>
-  <li><b>Organisers of mass events</b> monitoring crowds from the air.</li>
-</ul>
-<h3>Why it is hard</h3>
-<ul>
-  <li>People in drone video are <b>small</b> and seen <b>from above or at a steep angle</b>, unlike the CCTV or phone videos most fall-detection systems are built for.</li>
-  <li>The <b>drone itself moves</b>, so everything in the frame shifts, and a simple "something moved" rule does not work.</li>
-  <li>Not every person on the ground fell: people <b>lie down on purpose</b>, sit, squat, or do sports. A useful system must not raise an alarm for every one of them, otherwise operators stop trusting it.</li>
-  <li>There are almost <b>no public drone videos with real falls</b> to train and test on.</li>
-</ul>
+<!-- ================= 1. PROBLEM ================= -->
+<h1><span class="num">1</span>Problem</h1>
+<p class="lead">Drones are now a normal tool for rescue teams: one flight covers a field, a slope or a forest edge in minutes.
+But after the flight somebody still has to <b>watch the video by eye</b>. The person who matters most, someone who
+<b>fell and lies still</b> and may be injured, is the hardest to see: from the air they are a small patch among grass, snow or rocks
+(<span class="ref">Figure 1</span>).</p>
 
-<h2>2. Solution</h2>
-<p><b>QyranEye</b> watches drone video and raises an alarm when a person <b>falls and stays down</b>, so the operator checks that spot first instead of watching hours of footage. It shows exactly <i>who</i> fell and <i>when</i>, on an annotated video and in a list of events. The system only points; <b>a person always makes the final decision</b>.</p>
+<figure class="fig1">
+  <img src="img/fig_problem_small_person.jpg" alt="Drone frame with a small lying person, zoomed">
+  <figcaption><b>Figure 1.</b> One frame of a drone video (Okutama-Action dataset, 1080p). The person lying in the yellow box is about
+  70 × 30 pixels; the zoom on the right is 5× larger.</figcaption>
+</figure>
 
-<h3>2.1 How it works</h3>
+<div class="fact">
+  <div><div class="v">60 px</div><div class="k">median size of a person (long side of the box) in 1080p drone video</div></div>
+  <div><div class="v">85 %</div><div class="k">of people are smaller than 80 px: too small to see the arms and legs clearly</div></div>
+  <div><div class="v">0</div><div class="k">real falls in the public drone datasets we found</div></div>
+</div>
+<p class="small">Sizes measured by us on the labels of all 10 Okutama-Action test videos (73,385 person boxes; drone at 10–45 m).</p>
+
+<div class="cols">
+  <div>
+    <h2>Who has this problem</h2>
+    <ul>
+      <li><b>Rescue and emergency services</b> reviewing video after search flights.</li>
+      <li><b>Mountain and ski patrols</b> watching slopes and off-piste areas.</li>
+      <li><b>Safety teams at large sites</b> (construction sites, quarries) where a worker can fall unseen.</li>
+      <li><b>Organisers of mass events</b> watching crowds from the air.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Why it is hard</h2>
+    <ul>
+      <li>People are <b>small</b> and seen <b>from above or at a steep angle</b>, not like on CCTV or phone video.</li>
+      <li>The <b>drone moves</b>, so the whole picture shifts all the time.</li>
+      <li><b>Lying is not falling:</b> people sit, squat and lie down on purpose. With too many false alarms, operators stop trusting a tool.</li>
+      <li>There are <b>almost no drone videos of real falls</b> to train or test on.</li>
+    </ul>
+  </div>
+</div>
+<div class="box">
+  <h3>What a useful tool must do</h3>
+  Find falls automatically · show the exact moment and person, so the operator can check in seconds ·
+  almost never raise a false alarm · work in the field without internet · leave the final decision to a person.
+</div>
+
+<!-- ================= 2. SOLUTION ================= -->
+<h1 class="pb"><span class="num">2</span>Solution</h1>
+<p class="lead"><b>QyranEye</b> watches recorded drone video and raises a <b style="color:var(--red)">FALL alarm</b> when a person
+<b>falls fast and is still lying 4 seconds later</b>. If someone lies still for 10 seconds without a visible fall, it gives a
+<b style="color:var(--orange)">CHECK</b> signal. The operator gets an annotated video, a timeline, event cards and CSV reports,
+and decides what to do: <b>QyranEye points, a person decides.</b></p>
+
+<h2><span class="num">2.1</span>How a user works with it</h2>
 <div class="flow">
-  <div><b>1. Video</b>Drone video, scaled to 1080p.</div>
-  <div class="ai"><b>2. Detect people (AI)</b>YOLO26 neural network finds every person in every frame.</div>
-  <div class="ai"><b>3. Track (AI)</b>BoT-SORT gives each person a number and corrects for the drone's own motion.</div>
-  <div class="ai"><b>4. Posture (AI)</b>Standing / in between / lying, from the body shape and, for larger people, body keypoints.</div>
-  <div><b>5. Fall logic</b>Fast transition to the ground, then lying still for 4 s → alarm.</div>
+  <div><img src="img/flow_1_upload.jpg" alt=""><div class="s"><b>1</b> Upload a drone video (MP4, MOV, AVI, MKV) and check it in the preview.</div></div>
+  <div><img src="img/flow_2_view.jpg" alt=""><div class="s"><b>2</b> Choose how the camera pointed: tilted or straight down. Press <i>Analyse</i>.</div></div>
+  <div><img src="img/flow_3_progress.jpg" alt=""><div class="s"><b>3</b> The AI checks every frame on the laptop: about half a minute for a 22 s clip on a MacBook.</div></div>
+  <div><img src="img/flow_4_result.jpg" alt=""><div class="s"><b>4</b> Result: alarm banner, counters, annotated video, timeline, events and files.</div></div>
 </div>
+<p class="small"><b>Figure 2.</b> The main user flow in the QyranEye web app (frames from our demo video). Full-size screens:
+start screen <span class="ref">Figure 9</span>, results <span class="ref">Figures 5–8</span>, files <span class="ref">Figure 10</span>.</p>
 
-<p>For each tracked person the system keeps a state:</p>
+<p>The same AI pipeline runs behind three interfaces:</p>
 <table>
-  <tr><th>State</th><th>When</th><th>Box colour</th></tr>
-  <tr><td>UP</td><td>Standing or walking</td><td>green</td></tr>
-  <tr><td>FALL?</td><td>Got to the ground quickly; the system waits to see whether the person gets up</td><td>yellow</td></tr>
-  <tr><td><b>FALL</b></td><td>After FALL?, lying and not moving for 4 seconds → <b>alarm</b> and an event in the report</td><td><b>red</b></td></tr>
-  <tr><td>LYING</td><td>Lying, but there was no fall (lay down slowly or was already lying)</td><td>blue</td></tr>
-  <tr><td>CHECK</td><td>Lying still for 10 s without an alarm (may have collapsed slowly) → a request for the operator to look</td><td>blue + label</td></tr>
+  <tr><th style="width:20%">Interface</th><th style="width:34%">For what</th><th>How</th></tr>
+  <tr><td class="n">Web app</td><td>The main product for an operator; works <b>offline</b>; used in our live demo</td><td><code>python web/app.py</code> (Flask), opens <code>http://127.0.0.1:8080</code>; Apple GPU or CPU</td></tr>
+  <tr><td class="n">Command line</td><td>Long recordings and whole folders of flights</td><td><code>python main.py video.mp4 --view oblique</code></td></tr>
+  <tr><td class="n">Online demo</td><td>Try it in a browser without installing anything</td><td><code>demo/app.py</code> (Gradio) on a cloud CPU (Modal); videos up to 30 s, deleted after one hour</td></tr>
 </table>
 
-<h3>2.2 The AI component</h3>
-<p>The AI does the substantive work of the system: without it there is nothing to reason about.</p>
-<ul>
-  <li><b>Person detection.</b> A YOLO26 object detector finds people in each frame at full 1080p resolution (with optional tiling for very small people). We compared models on drone video: on the Okutama-Action drone dataset the chosen detector (YOLO26s) finds <b>84 %</b> of people, against <b>14 %</b> for the smaller pose model we started with.</li>
-  <li><b>Body keypoints.</b> For people at least 80 px tall seen at an angle, the person is cut out, enlarged to 384 px and passed to a pose network (YOLO26n-pose) that finds shoulders, hips and ankles. This is how the system tells "squatting" from "lying", and measures how fast the shoulders move relative to the feet.</li>
-  <li><b>Posture classifier.</b> We fine-tuned a small image classifier (YOLO26n-cls, pre-trained on ImageNet) on person crops from drone datasets to classify "upright" vs "lying" (<code>pose_cls.pt</code>). It is available in the <i>classifier</i> and <i>hybrid</i> modes, where it removes false "lying" and rejects objects that are not people.</li>
-  <li><b>Multi-object tracking.</b> BoT-SORT with camera-motion compensation keeps the same number on the same person while the drone moves, so the system can follow one person's posture over time.</li>
-</ul>
-<p>On top of the AI outputs, our own fall logic decides what is a fall. The key signal is <b>speed</b>: in a fall the shoulders move towards the ground at 1.5–2.3 body heights per second, while lying down on purpose is about 0.8, and squatting and walking stay below 0.95. Before raising an alarm the system also checks that the person really was seen lying for most of the last 4 seconds and is not moving. This removes false alarms from people who get up, from bags being carried, and from tracking glitches.</p>
-
-<h3>2.3 The application</h3>
-<p style="break-after: avoid">QyranEye is available in two forms:</p>
-<ul>
-  <li><b>Web application</b> (for judges and users without installation): the user uploads a drone video of up to 30 seconds, chooses the camera view (at an angle or straight down), and in about 2–5 minutes gets the annotated video, a timeline of every person's state, a list of alarms with a picture of each event, and CSV files to download. The page also contains ready examples. Backend: the same tested pipeline in Python (Gradio) on a cloud server (Modal, CPU); front page on Cloudflare Pages.</li>
-  <li><b>Desktop tool</b> for long recordings: <code>python main.py video.mp4 --view oblique</code> processes a video or a whole folder fully offline on a laptop (MacBook with Apple Silicon: 11–20 frames per second at 1080p). This matters for rescue teams working in the field without internet.</li>
-</ul>
-<p>All thresholds are in one configuration file with a comment explaining each value, so the system can be tuned for different drones and altitudes without changing code.</p>
-
-<h3>2.4 Testing and results</h3>
-<p>Public drone datasets contain almost no falls, so we tested on what exists: labelled drone videos with people standing and lying (Okutama-Action), videos of people lying down on purpose (NOMAD), 55 top-down drone clips of dancing, skating and fighting (MOD20), and a real fall filmed from above. All numbers below come from one script (<code>eval/report.py</code>) that anyone can rerun.</p>
-<table>
-  <tr><th>What we measured</th><th>Result</th></tr>
-  <tr><td>People found by the detector, 11 test videos (Okutama-Action)</td><td>86 %</td></tr>
-  <tr><td>Correct status (standing vs lying) for people found</td><td>87 %</td></tr>
-  <tr><td>False alarms on all public drone videos checked (18 Okutama, 3 NOMAD, 55 MOD20 clips)</td><td><b>0</b></td></tr>
-  <tr><td>Real fall in the snow</td><td>alarm 4 s after the fall</td></tr>
-  <tr><td>Person stumbles, goes on all fours and gets up by themselves</td><td>no alarm (correct)</td></tr>
-  <tr><td>People lying down on purpose (NOMAD)</td><td>no alarm (correct)</td></tr>
-  <tr><td>Automated scenario tests of the fall logic</td><td>61 of 62 pass (the one failing is a known limitation)</td></tr>
-</table>
-<div class="note">These are development results: the same videos were used to build the system, and we have only a few real falls filmed from a drone so far. We do not yet claim an accuracy for real falls; our own test filming is the next step (see Conclusion).</div>
-
-<h2 class="pb">3. Screenshots</h2>
-
-<figure>
-  <img src="img/snow_alarm.jpg" alt="">
-  <figcaption><b>Figure 1.</b> Real fall in the snow. After the person falls and stays still for 4 seconds, the box turns red and the system shows FALL DETECTED. The top line shows the time, number of people, alarms and camera view.</figcaption>
-</figure>
-
-<figure>
-  <img src="img/parking_alarm.jpg" alt="">
-  <figcaption><b>Figure 2.</b> A person falls in a parking lot, filmed by an elevated camera at an angle (CHAD dataset). Person #2 is marked FALL (red). Person #4 is standing and stays UP (green); the pink lines are body keypoints found by the pose network.</figcaption>
-</figure>
-
-<div class="two">
-  <figure>
-    <img src="img/snow_up.jpg" alt="">
-    <figcaption><b>Figure 3.</b> The same snow video before the fall: the person stumbles and is on all fours, but gets up. No alarm.</figcaption>
-  </figure>
-  <figure>
-    <img src="img/field_lying.jpg" alt="">
-    <figcaption><b>Figure 4.</b> Drone straight down: a person lying in a field on purpose. The system marks LYING (blue), not a fall, so there is no false alarm.</figcaption>
-  </figure>
+<h2><span class="num">2.2</span>Architecture</h2>
+<div class="arch">
+  <div class="row">
+    <div class="col" style="flex:1.05">
+      <div class="lbl">Input</div>
+      <div class="blk io"><b>Drone video</b>MP4 / MOV, up to 4K</div>
+      <div style="height:4pt"></div>
+      <div class="blk io"><b>Camera view</b>tilted or straight down</div>
+      <div style="height:4pt"></div>
+      <div class="blk io"><b>config.yaml</b>every threshold, with a comment why</div>
+    </div>
+    <div class="arr">➜</div>
+    <div class="pipe">
+      <div class="lbl">video_pipeline.py: for every frame</div>
+      <div class="row">
+        <div class="blk io col"><b>Read + resize</b>to 1080p; time from the frame number</div>
+        <div class="arr">›</div>
+        <div class="blk ai col"><b>Detect people <span class="tag ai">AI</span></b>YOLO26s at 1920 px, optional tiles</div>
+        <div class="arr">›</div>
+        <div class="blk ai col"><b>Track <span class="tag ai">AI</span></b>BoT-SORT + camera-motion correction</div>
+        <div class="arr">›</div>
+        <div class="blk ai col"><b>Posture <span class="tag ai">AI</span></b>box shape, keypoints (YOLO26n-pose), classifier</div>
+      </div>
+      <div style="height:5pt"></div>
+      <div class="row">
+        <div class="blk own col"><b>Smooth 0.5 s <span class="tag own">OURS</span></b>one noisy frame does not count</div>
+        <div class="arr">›</div>
+        <div class="blk own col" style="flex:2.2"><b>fall_logic.py <span class="tag own">OURS</span></b>a state machine for each person: UP → FALL? → FALL, LYING, CHECK; checks speed, time lying, movement and visibility</div>
+        <div class="arr">›</div>
+        <div class="blk own col"><b>Draw + log <span class="tag own">OURS</span></b>coloured boxes, events</div>
+      </div>
+    </div>
+    <div class="arr">➜</div>
+    <div class="col" style="flex:1.05">
+      <div class="lbl">Output</div>
+      <div class="blk io"><b>Annotated video</b>boxes and states</div>
+      <div style="height:4pt"></div>
+      <div class="blk io"><b>events.csv</b>FALL alarms: who, when, where, speed</div>
+      <div style="height:4pt"></div>
+      <div class="blk io"><b>checks.csv</b>CHECK signals</div>
+    </div>
+  </div>
 </div>
+<p class="small"><b>Figure 3.</b> Architecture. <span class="tag ai">AI</span> = neural networks; <span class="tag own">OURS</span> = the team's own logic.
+The web app, the command line and the online demo all call the same function, <code>process_video()</code>.</p>
+
+<!-- ================= 2.3 AI ================= -->
+<h2 class="pb"><span class="num">2.3</span>The AI component</h2>
+<p>Neural networks do the seeing: they find every person, follow each one while the drone moves, and read the body posture.
+Our logic then turns these signals into a decision: <b>fall, lying down on purpose, or nothing</b>.</p>
+<table>
+  <tr><th style="width:16%">Task</th><th style="width:31%">Model</th><th>How we chose and checked it</th></tr>
+  <tr><td class="n">Find people</td><td>YOLO26s detector (Ultralytics), frame at 1920 px; tiles for very small people</td>
+      <td>Our first version (a small pose model) found <b>12 %</b> of the people in 4 labelled drone clips; after we changed the model and the input size, <b>87 %</b>.</td></tr>
+  <tr><td class="n">Follow each person</td><td>BoT-SORT tracker with global motion compensation (our <code>CameraAwareBotSort</code>)</td>
+      <td>A stable number for each person; the drone's own movement is not taken for the person's.</td></tr>
+  <tr><td class="n">Body keypoints</td><td>YOLO26n-pose on the person cut out and enlarged to 384 px (people ≥ 80 px, tilted view)</td>
+      <td>Finds shoulders, hips and ankles. Tells <b>squatting</b> from <b>lying</b> and measures how fast the body goes down.</td></tr>
+  <tr><td class="n">Posture classifier</td><td>YOLO26n-cls that we fine-tuned on person crops from Okutama-Action (<code>pose_cls.pt</code>, <code>pose_cls_v2.pt</code>)</td>
+      <td>Optional modes. The hybrid mode reached <b>90.4 %</b> correct posture and only 0.8 % false "lying", but found fewer lying people
+      (25.5 % against 64.8 %), so the default stays the geometry mode.</td></tr>
+</table>
+
+<div class="cols" style="gap:16pt">
+  <div style="flex:1.3">
+    <h2 style="margin-top:4pt">The key signal: speed</h2>
+    <div class="chart">
+      <div class="r"><div class="l">Fall in the snow (alarm)</div><div class="t"><div class="bar" style="width:76.7%;background:var(--red)"></div><div class="v" style="left:76.7%">2.3</div><div class="thr" style="left:40%"></div></div></div>
+      <div class="r"><div class="l">Stumble in the snow (got up)</div><div class="t"><div class="bar" style="width:50%;background:#e8913a"></div><div class="v" style="left:50%">1.5</div><div class="thr" style="left:40%"></div></div></div>
+      <div class="r"><div class="l">Squatting</div><div class="t"><div class="bar" style="width:30.7%;background:#9aa4b5"></div><div class="v" style="left:30.7%">0.92</div><div class="thr" style="left:40%"></div></div></div>
+      <div class="r"><div class="l">Walking (at most)</div><div class="t"><div class="bar" style="width:28.3%;background:#9aa4b5"></div><div class="v" style="left:28.3%">0.85</div><div class="thr" style="left:40%"></div></div></div>
+      <div class="r"><div class="l">Lying down on purpose</div><div class="t"><div class="bar" style="width:28%;background:var(--blue)"></div><div class="v" style="left:28%">0.83–0.84</div><div class="thr" style="left:40%"></div></div></div>
+      <div class="axis"><span style="left:0%">0</span><span style="left:33.3%">1</span><span style="left:66.7%">2</span><span style="left:97%">3</span></div>
+    </div>
+    <p class="small"><b>Figure 4.</b> How fast the shoulders move towards the ground, in body heights per second (from the keypoints);
+    dashed line: the 1.2 threshold. A fall is about 2× faster than lying down on purpose (2 cases). The stumble crossed it too, but the person
+    got up within 4 s, so there was no alarm. The fall and the stumble come from one stock video.</p>
+  </div>
+  <div>
+    <h2 style="margin-top:4pt">From signal to alarm</h2>
+    <div class="states">
+      <div style="--c:var(--green)"><b>UP</b>standing or walking</div>
+      <div style="--c:#e0b400"><b>FALL?</b>got to the ground at ≥ 1.2 body heights/s</div>
+      <div style="--c:var(--red)"><b>FALL → alarm</b>still lying 4 s later, not moving, seen in ≥ 70 % of those frames</div>
+      <div style="--c:var(--blue)"><b>LYING</b>lying, but no fall was seen</div>
+      <div style="--c:var(--orange)"><b>CHECK</b>lying still for 10 s without an alarm: the operator should look</div>
+    </div>
+    <p class="small">The same colours are used for the boxes in the video (<span class="ref">Figure 10</span>).</p>
+  </div>
+</div>
+
+<h2><span class="num">2.4</span>How we evaluated the quality</h2>
+<p>Public drone datasets have people standing and lying, but no falls. So we test two things separately: <b>does the AI find people and
+read their posture correctly</b> (labelled drone video), and <b>does the system stay quiet when nobody falls</b> (many clips with lying,
+sitting, dancing and fighting). The results below come from one script, <code>eval/report.py</code>, which anyone can run again.</p>
+<table>
+  <tr><th style="width:19%">Data</th><th style="width:52%">What is in it</th><th>Used to check</th></tr>
+  <tr><td class="n">Okutama-Action</td><td>Drone at 10–45 m, every person labelled; 11 test clips (the 10 test videos and the sample video) and 7 validation videos</td><td>Detection, posture, false alarms</td></tr>
+  <tr><td class="n">NOMAD</td><td>Drone at about 10 m; actors walk, hide in grass, lie down on purpose</td><td>False alarms</td></tr>
+  <tr><td class="n">MOD20</td><td>55 drone clips from above: dancing, skating, fighting</td><td>False alarms</td></tr>
+  <tr><td class="n">Stock video (Mixkit)</td><td>A real fall in the snow and a stumble before it (low camera)</td><td>Fall: alarm; stumble: no alarm</td></tr>
+</table>
+<table>
+  <tr><th style="width:64%">Result</th><th>Value</th></tr>
+  <tr><td>People found by the detector, 11 labelled Okutama clips</td><td class="n">86 %</td></tr>
+  <tr><td>Correct status (standing or lying) for the people found</td><td class="n">87 %</td></tr>
+  <tr><td>False FALL alarms: 18 Okutama, 3 NOMAD and 55 MOD20 clips</td><td class="n" style="color:var(--green)">0</td></tr>
+  <tr><td>Real fall in the snow / the stumble before it</td><td class="n">alarm 4 s after the fall / no alarm</td></tr>
+  <tr><td>CHECK signals on the labelled Okutama videos</td><td class="n">4, all on people who really lie</td></tr>
+  <tr><td>Automated scenario tests of the fall logic (<code>tests/test_fall_logic.py</code>)</td><td class="n">61 of 62 pass</td></tr>
+</table>
+<div class="note"><b>Honest limits.</b> These are development results: the same videos were used to build the system. We have only one real
+fall video so far, and it was not filmed from a drone. Weak cases: people smaller than 80 px seen straight down, people hidden in grass,
+and someone who lies down very fast on purpose (it looks like a fall). The one failing test is a known limit: seen straight down,
+a very wide step can look like lying.</div>
+
+<!-- ================= 2.5 privacy + 3 conclusion ================= -->
+<h2><span class="num">2.5</span>Privacy, safety and work in the field</h2>
+<ul>
+  <li><b>No identities.</b> QyranEye does not recognise faces or people. "Person #2" exists only inside one video.</li>
+  <li><b>Video stays local.</b> The web app and the command line work on the operator's laptop without internet. The online demo deletes uploads after one hour.</li>
+  <li><b>A hint, not a verdict.</b> An alarm tells the operator where to look; it is not a medical diagnosis.</li>
+  <li><b>Purpose.</b> Built to help rescuers find people who need help, not to watch people. Our test data comes from public datasets with actors and a free stock video.</li>
+</ul>
+
+<h1 style="margin-top:16pt"><span class="num">3</span>Conclusion</h1>
+<p class="lead">We built a working application that finds people in drone video, follows each of them while the drone moves, reads
+their posture with neural networks and raises an alarm only when a person falls and stays down. It runs offline on a laptop, from the
+command line, and as an online demo. On every public drone video we checked it gave <b>no false alarms</b>, and it caught the real fall
+it was shown while ignoring the stumble before it (<span class="ref">Figures 5–8</span>).</p>
+<div class="cols">
+  <div>
+    <h2>What we learned</h2>
+    <ul>
+      <li>Models trained on ground-level photos miss people in drone video: choosing the detector and its input size raised the share of people found from 12 % to 87 %.</li>
+      <li>The difference between a fall and lying down is mostly <b>speed</b>, and body keypoints let us measure it.</li>
+      <li>An honest, repeatable test matters more than one high number: our test results come from one script that anyone can run again.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Next steps</h2>
+    <ul>
+      <li><b>Our own filming</b> with a FIMI X8 SE drone at 5–20 m: 36 staged falls and 72 normal actions by 3 people, scored once on people the system was never tuned on.</li>
+      <li><b>Fine-tune the detector</b> for the straight-down view (the training tools are written).</li>
+      <li><b>A pilot with a rescue team</b> to test it on real search flights.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= 4. SCREENSHOTS ================= -->
+<h1 class="pb"><span class="num">4</span>Screenshots</h1>
+<figure class="w94">
+  <img src="img/ui_fall_results.jpg" alt="">
+  <figcaption><b>Figure 5.</b> Result for the video with a real fall: a red banner, the counters (1 FALL alarm, 0 CHECK, people in frame,
+  camera view) and the annotated video at the moment of the alarm. The box turned red and "FALL DETECTED" appeared 4 s after the fall.</figcaption>
+</figure>
+<figure class="w94">
+  <img src="img/ui_fall_events.jpg" alt="">
+  <figcaption><b>Figure 6.</b> Timeline and events. The timeline shows how many people were standing (green), lying (blue), possibly fallen
+  (yellow) and fallen (red) at each moment; a click jumps to that moment. Each event has a snapshot, the time, the person's number and the fall speed.</figcaption>
+</figure>
 
 <figure class="pb">
-  <img src="img/web_top.jpg" alt="">
-  <figcaption><b>Figure 5.</b> Web application, result page: summary cards (alarms, CHECK signals, people in frame, camera view) and the annotated video. The interface is currently in Russian, the team's working language.</figcaption>
+  <img src="img/ui_drone_results.jpg" alt="">
+  <figcaption><b>Figure 7.</b> A drone video with up to 13 people (Okutama-Action). People walk, sit and lie down on purpose: no FALL alarm.
+  A person who lies down slowly is blue (LYING); after 10 s without moving, the operator gets a CHECK signal (orange box).</figcaption>
 </figure>
-
 <figure>
-  <img src="img/web_events.jpg" alt="">
-  <figcaption><b>Figure 6.</b> Web application, lower part: a timeline of every person's state (green standing, yellow possible fall, red alarm, blue lying), the list of events ("Person #2 fell and does not get up", alarm 4.1 s after the fall, fall speed 1.71 body heights per second), the legend of box colours, and download buttons for the annotated video and CSV reports.</figcaption>
+  <img src="img/ui_drone_events.jpg" alt="">
+  <figcaption><b>Figure 8.</b> The CHECK event for the video in Figure 7: no fall was seen, but the person has been lying still for 10 s, so the operator is asked to look.</figcaption>
 </figure>
 
-<h2 class="pb">4. Conclusion</h2>
-<p>We built a working application that finds people in drone video, follows each of them while the drone moves, understands their posture with neural networks, and raises an alarm only when a person falls and stays down. It is available as a web application anyone can try and as an offline tool for field work. On all public drone videos we checked it raised no false alarms, and it caught the real fall it was shown, while ignoring people who lay down on purpose or got back up.</p>
+<div class="pb">
+  <figure class="w90">
+    <img src="img/ui_upload.jpg" alt="">
+    <figcaption><b>Figure 9.</b> Start screen: choose a video, check it in the preview, choose the camera view, press Analyse.</figcaption>
+  </figure>
+  <figure class="w90">
+    <img src="img/ui_legend_files.jpg" alt="">
+    <figcaption><b>Figure 10.</b> The colour legend and the downloads: annotated video, alarms (CSV) and CHECK signals (CSV).
+    The line below the buttons shows the video size and the processing time.</figcaption>
+  </figure>
+</div>
 
-<h3>What we learned</h3>
+<!-- ================= APPENDICES (not counted) ================= -->
+<section class="appendix pb">
+<h1>Appendix A. Sources and third-party components</h1>
+<table>
+  <tr><th style="width:25%">Component</th><th style="width:43%">Used for</th><th>Licence / reference</th></tr>
+  <tr><td class="n">Ultralytics YOLO26</td><td>Person detector (yolo26s), keypoints (yolo26n-pose), base of our classifier (yolo26n-cls)</td><td>AGPL-3.0, ultralytics.com</td></tr>
+  <tr><td class="n">BoT-SORT</td><td>Multi-person tracking (through Ultralytics)</td><td>N. Aharon, R. Orfaig, B.-Z. Bobrovsky, BoT-SORT, arXiv:2206.14651, 2022</td></tr>
+  <tr><td class="n">PyTorch, OpenCV, NumPy</td><td>Running the networks, reading and drawing video</td><td>BSD / Apache-2.0</td></tr>
+  <tr><td class="n">Flask, Gradio, Modal</td><td>Web app, online demo, cloud hosting of the demo</td><td>BSD-3 / Apache-2.0 / cloud service (free credits)</td></tr>
+  <tr><td class="n">Okutama-Action</td><td>Testing detection and posture; training data for our classifier; cover, Figures 1, 7, 8</td><td>M. Barekatain et al., CVPR Workshops 2017; CC BY-NC-SA 3.0</td></tr>
+  <tr><td class="n">NOMAD</td><td>False-alarm tests (people lying down on purpose)</td><td>A. M. Russell Bernal et al., WACV 2024; CC BY 4.0</td></tr>
+  <tr><td class="n">MOD20</td><td>False-alarm tests (55 drone clips)</td><td>A. G. Perera, Y. W. Law, T. T. Ogunwa, J. Chahl, IEEE Trans. Human-Machine Systems, 2020</td></tr>
+  <tr><td class="n">Mixkit stock video 23814</td><td>The real fall in the snow (tests, Figures 2, 5, 6, 9, 10, demo video)</td><td>Mixkit free licence</td></tr>
+</table>
+<p class="small">Everything else (the pipeline in <code>video_pipeline.py</code>, the fall logic in <code>fall_logic.py</code>, the evaluation scripts,
+the web app and the tests) is written by the team; see the commit history of the repository.</p>
+
+<h1 style="margin-top:16pt">Appendix B. AI Use Declaration</h1>
+<p>As required by Section 11 of the Rules, we disclose how AI tools were used in this project.</p>
 <ul>
-  <li>Off-the-shelf models trained on ground-level photos fail on drone video: choosing and configuring the detector for small people seen from above raised the share of people found from 14 % to 84 %.</li>
-  <li>The difference between a fall and lying down is mostly <b>speed</b>, which the AI outputs let us measure reliably.</li>
-  <li>An honest test set matters more than a high number: we keep a fixed evaluation script and report only what it measures.</li>
+  <li><b>AI inside the product.</b> The neural networks in Appendix A (the YOLO26 detector, the pose model and our fine-tuned posture
+  classifier) are part of QyranEye itself.</li>
+  <li><b>AI coding assistant.</b> We used Claude Code (Anthropic) as a coding assistant throughout the project: to write and refactor code
+  (pipeline, fall logic, evaluation scripts, web app), to run experiments, and to draft and translate documentation. Commits made with its
+  help are marked <code>Co-Authored-By: Claude</code> in the repository history.</li>
+  <li><b>This document and the demo video.</b> The text of this document, its English wording, and the captions and editing of the demo
+  video were prepared with the help of the same assistant, from our project materials and measured results.</li>
+  <li><b>Our part.</b> The team chose the problem and the approach, collected and prepared the test videos, ran and checked the experiments,
+  made the design decisions and is responsible for the result. The numbers in this document come from our own scripts and runs (mainly <code>eval/report.py</code>)
+  and from the dataset labels.</li>
 </ul>
+</section>
 
-<h3>Limitations</h3>
-<ul>
-  <li>Only a few real falls filmed from a drone so far: public datasets contain almost none.</li>
-  <li>Hard cases: very small people (high altitude), the camera pointing straight down, people hidden in tall grass.</li>
-  <li>Lying down quickly on purpose looks like a fall; the operator decides.</li>
-</ul>
-
-<h3>Next steps</h3>
-<ul>
-  <li><b>Our own filming</b> with a FIMI X8 SE drone at 5–20 m: 36 staged falls and 72 normal actions by 3 people, scored once on people the system was never tuned on, plus 30–60 minutes of normal activity to measure false alarms per hour.</li>
-  <li><b>Fine-tuning the detector</b> for the straight-down view (training tools are written).</li>
-  <li><b>Pilot with a search and rescue team</b> to test the system in real work.</li>
-</ul>
-
-<h3>Technologies</h3>
-<p>Python, Ultralytics YOLO26 (detection and pose), BoT-SORT tracking, PyTorch, OpenCV, Gradio, Modal (cloud server), Cloudflare Pages. Test data: Okutama-Action, NOMAD (CC BY 4.0), MOD20.</p>
 </body>
 </html>
