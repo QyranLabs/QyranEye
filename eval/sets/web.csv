@@ -1,0 +1,19 @@
+clip,view,source,url,from_s,to_s,split,kind,event_s,expect
+yt_cctv_crosswalk_fall,oblique,yt/ViralHog,https://www.youtube.com/watch?v=j3ro0lC1MBg,0,7,holdout,fall_then_up,2.5,fallq_no_alarm
+yt_cctv_atm_collapse,oblique,yt/Inside Edition,https://www.youtube.com/watch?v=W0uEwqy8U1o,3.9,15,holdout,fall_then_lying,1.0,alarm
+yt_doorbell_heat_collapse,oblique,yt/Inside Edition,https://www.youtube.com/watch?v=RyLXDmNcJiE,0,11,holdout,collapse_to_sit,7,any
+yt_doorbell_couple_slip,oblique,yt/RM Videos,https://www.youtube.com/watch?v=ZSTflpwEPnw,8,21,dev,fall_then_lying,8,fallq
+yt_street_collapse_from_crouch,oblique,yt/UralPrankShow,https://www.youtube.com/watch?v=HhEt81fVHLQ,66.5,88.5,dev,collapse_from_crouch,3,not_silent
+yt_street_lying_helpers,oblique,yt/UralPrankShow,https://www.youtube.com/watch?v=HhEt81fVHLQ,220,246,dev,already_lying,,no_alarm
+skate_fall_7644238,oblique,pexels/Yaroslav Shuraev,https://videos.pexels.com/video-files/7644238/7644238-uhd_2560_1440_24fps.mp4,,,dev,fall_then_lying,10,fallq
+skate_fall_7644974,oblique,pexels/Yaroslav Shuraev,https://videos.pexels.com/video-files/7644974/7644974-uhd_2732_1440_24fps.mp4,,,dev,fall_then_lying,8,fallq
+lying_14084406,nadir,pexels/14084406,https://videos.pexels.com/video-files/14084406/14084406-uhd_2560_1440_30fps.mp4,,,dev,lying,,no_alarm
+lying_37908718,nadir,pexels/37908718,https://videos.pexels.com/video-files/37908718/16085179_2560_1440_50fps.mp4,,,holdout,lying,,no_alarm
+lying_39999161,nadir,pexels/Altaf Shah,https://videos.pexels.com/video-files/39999161/17069027_2560_1440_30fps.mp4,,,holdout,lying,,no_alarm
+lying_7170758,nadir,pexels/7170758,https://videos.pexels.com/video-files/7170758/7170758-hd_2560_1440_30fps.mp4,,,holdout,lying,,no_alarm
+sitting_15563688,nadir,pexels/Altaf Shah,https://videos.pexels.com/video-files/15563688/15563688-uhd_2560_1440_24fps.mp4,,,holdout,sitting,,no_alarm
+sitting_29682681,nadir,pexels/Hayca,https://videos.pexels.com/video-files/29682681/12766662_1920_1080_30fps.mp4,,,dev,sitting,,no_alarm
+snow_angel_35573941,nadir,pexels/Bahri Gun,https://videos.pexels.com/video-files/35573941/15074068_1440_2560_60fps.mp4,,,dev,lying,,no_alarm
+yoga_7425271,nadir,pexels/7425271,https://videos.pexels.com/video-files/7425271/7425271-uhd_2560_1440_24fps.mp4,,,holdout,yoga,,no_alarm
+yoga_8336064,nadir,pexels/Mikhail Nilov,https://videos.pexels.com/video-files/8336064/8336064-hd_1920_1080_25fps.mp4,,,holdout,lying,,no_alarm
+ice_falls_compilation,oblique,yt/Guksir,https://www.youtube.com/watch?v=0pKQ8E5cFIE,,,dev,many_falls_see_web_ice_csv,,any

@@ -137,6 +137,30 @@ def merge_duplicates(xyxy, conf, ios_thresh):
     return np.array(keep, dtype=int)
 
 
+_det2_models = {}
+
+
+def second_detector(cfg):
+    """Второй детектор из настройки model2 (или None, если её нет). Грузится один раз."""
+    p = getattr(cfg, "model2", None)
+    if not p:
+        return None
+    p = str(resolve(cfg, p))
+    if p not in _det2_models:
+        _det2_models[p] = YOLO(p)
+    return _det2_models[p]
+
+
+def max_ios(box, boxes):
+    """Наибольшее пересечение рамки box с рамками boxes, делённое на площадь меньшей из двух."""
+    b = np.asarray(boxes, dtype=np.float32).reshape(-1, 4)
+    iw = np.minimum(box[2], b[:, 2]) - np.maximum(box[0], b[:, 0])
+    ih = np.minimum(box[3], b[:, 3]) - np.maximum(box[1], b[:, 1])
+    inter = np.clip(iw, 0, None) * np.clip(ih, 0, None)
+    area = np.minimum((box[2] - box[0]) * (box[3] - box[1]), (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1]))
+    return float((inter / np.maximum(area, 1e-6)).max())
+
+
 def detect(model, frame, cfg, low_conf):
     """Найти людей на кадре (весь кадр или по кускам)."""
     args = dict(conf=low_conf, device=cfg.device, classes=[0], verbose=False)
@@ -154,6 +178,20 @@ def detect(model, frame, cfg, low_conf):
         keep = merge_duplicates(xyxy, conf, cfg.tiles.merge_ios)
         xyxy, conf = xyxy[keep], conf[keep]
         kpts = None if kpts is None else kpts[keep]
+
+    m2 = second_detector(cfg)
+    if m2 is not None:
+        # Второй детектор (model2) только ДОБАВЛЯЕТ людей, которых не нашёл первый: его рамка берётся, если она
+        # почти не пересекается с рамками первого (пересечение / меньшая площадь <= model2_ios). Когда оба нашли
+        # одного человека, остаётся рамка первого (у дообученного на кадрах сверху рамки бывают по части тела).
+        xy2, cf2, _ = _from_result(m2.predict(frame, imgsz=getattr(cfg, "model2_imgsz", cfg.imgsz), **args)[0])
+        if len(xy2):
+            add = [i for i in range(len(xy2)) if not len(xyxy) or max_ios(xy2[i], xyxy) <= cfg.model2_ios]
+            if add:
+                xyxy = np.concatenate([np.asarray(xyxy, dtype=np.float32).reshape(-1, 4), xy2[add]])
+                conf = np.concatenate([np.asarray(conf, dtype=np.float32).reshape(-1), cf2[add]])
+                if kpts is not None:   # у рамок второго детектора точек тела нет
+                    kpts = np.concatenate([kpts, np.zeros((len(add),) + kpts.shape[1:], dtype=kpts.dtype)])
 
     det = Detections(xyxy, conf, kpts)
     # слишком мелкие рамки — шум
@@ -257,40 +295,13 @@ def open_writer(path, fps, size):
 
 
 # ---------------------------------------------------------------- one video
-POSE_CONTEXT = 1.3      # как при обучении (tools/make_pose_crops.py): квадрат = длинная сторона * 1.3
-
-
-def pose_crop(img, box, out_size):
-    """Квадрат вокруг рамки человека с запасом; за краем кадра — повтор крайних пикселей.
-    Ровно так же нарезались картинки для обучения нейросети позы."""
-    x1, y1, x2, y2 = box
-    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
-    half = max(x2 - x1, y2 - y1) * POSE_CONTEXT / 2
-    a, b, side = int(round(cx - half)), int(round(cy - half)), max(2, int(round(2 * half)))
-    pad = side + 2
-    big = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
-    crop = big[b + pad:b + pad + side, a + pad:a + pad + side]
-    return cv2.resize(crop, (out_size, out_size),
-                      interpolation=cv2.INTER_AREA if side > out_size else cv2.INTER_LINEAR)
-
-
-def pose_probs(pose_model, frame, boxes, cfg):
-    """Ответ нейросети позы для каждой рамки: {класс: вероятность} (одним пакетом на видеокарте).
-    Классы: lying, sitting, upright и (у v2) not_person."""
-    if not boxes:
-        return []
-    crops = [pose_crop(frame, b, cfg.pose_imgsz) for b in boxes]
-    res = pose_model.predict(crops, imgsz=cfg.pose_imgsz, device=cfg.device, verbose=False)
-    return [{pose_model.names[i]: round(float(v), 4) for i, v in enumerate(r.probs.data.tolist())} for r in res]
-
-
 KP_CONTEXT = 1.4        # вырезка для точек тела: квадрат = длинная сторона рамки * 1.4
 _kp_models = {}         # нейросеть точек грузим один раз на все видео
 
 
 def crop_kp_model(cfg):
-    """Нейросеть точек тела для вырезок или None, если они выключены. Проверено только с geometry."""
-    if not getattr(cfg, "crop_keypoints", False) or cfg.pose_mode != "geometry":
+    """Нейросеть точек тела для вырезок или None, если они выключены."""
+    if not getattr(cfg, "crop_keypoints", False):
         return None
     path = str(resolve(cfg, cfg.crop_keypoints_model))
     if path not in _kp_models:
@@ -326,9 +337,53 @@ def crop_keypoints(kp_model, frame, boxes, cfg):
     return out
 
 
-def find_people(model, tracker, frame, cfg, low_conf, pose_model=None, kp_model=None):
-    """Детекция + трекинг одного кадра -> список (track_id, рамка, точки тела|None[, ответ сети позы])."""
+_assist_models = {}
+
+
+def assist_detect(det, frame, cfg, low_conf, prev_boxes):
+    """Помощник (assist_model, например обычный YOLO26s) запускается ТОЛЬКО на кадрах, где основной детектор
+    потерял крупного человека с прошлого кадра (длинная сторона >= assist_min_px) или дал по нему рамку меньше
+    половины прежней (часть тела). Тогда рамки помощника заменяют пересекающиеся рамки основного, а остальные
+    добавляются. На обычных кадрах цена — только основной детектор."""
+    path = getattr(cfg, "assist_model", None)
+    if not path or not prev_boxes:
+        return det
+    need = False
+    for pb in prev_boxes:
+        if max(pb[2] - pb[0], pb[3] - pb[1]) < cfg.assist_min_px:
+            continue
+        pa = (pb[2] - pb[0]) * (pb[3] - pb[1])
+        ok = False
+        for b in det.xyxy:
+            if max_ios(np.asarray(pb, dtype=np.float32), b[None]) > 0.5 and (b[2] - b[0]) * (b[3] - b[1]) >= 0.5 * pa:
+                ok = True
+                break
+        if not ok:
+            need = True
+            break
+    if not need:
+        return det
+    path = str(resolve(cfg, path))
+    if path not in _assist_models:
+        _assist_models[path] = YOLO(path)
+    args = dict(conf=low_conf, device=cfg.device, classes=[0], verbose=False)
+    xa, ca, _ = _from_result(_assist_models[path].predict(frame, imgsz=getattr(cfg, "assist_imgsz", cfg.imgsz), **args)[0])
+    if not len(xa):
+        return det
+    keep = [i for i in range(len(det.conf)) if max_ios(det.xyxy[i], xa) <= cfg.model2_ios]
+    xyxy = np.concatenate([det.xyxy[keep], xa])
+    conf = np.concatenate([det.conf[keep], ca])
+    kpts = None if det.kpts is None else np.concatenate(
+        [det.kpts[keep], np.zeros((len(xa),) + det.kpts.shape[1:], dtype=det.kpts.dtype)])
+    out = Detections(xyxy, conf, kpts)
+    size = np.maximum(out.xyxy[:, 2] - out.xyxy[:, 0], out.xyxy[:, 3] - out.xyxy[:, 1])
+    return out[size >= cfg.min_person_px]
+
+
+def find_people(model, tracker, frame, cfg, low_conf, kp_model=None):
+    """Детекция + трекинг одного кадра -> список (track_id, рамка, точки тела|None)."""
     det = detect(model, frame, cfg, low_conf)
+    det = assist_detect(det, frame, cfg, low_conf, getattr(tracker, "_prev_boxes", None))
     people = []
     for row in tracker.update(det, frame):           # строки: x1 y1 x2 y2 id score cls idx
         tid, di = int(row[4]), int(row[7])
@@ -337,9 +392,7 @@ def find_people(model, tracker, frame, cfg, low_conf, pose_model=None, kp_model=
     if kp_model is not None:
         kps = crop_keypoints(kp_model, frame, [p[1] for p in people], cfg)
         people = [(tid, box, kp) for (tid, box, _), kp in zip(people, kps)]
-    if pose_model is not None:
-        probs = pose_probs(pose_model, frame, [p[1] for p in people], cfg)
-        people = [(*p, pr) for p, pr in zip(people, probs)]
+    tracker._prev_boxes = [p[1] for p in people]     # для assist_detect на следующем кадре
     return people
 
 
@@ -375,7 +428,7 @@ class StopRequested(Exception):
     """Нажали q или Esc в окне просмотра: остановить и это видео, и остальные."""
 
 
-def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
+def process_video(path, cfg, model, out_dir, on_frame=None):
     """Один видеофайл -> out_dir/<имя>_fall.mp4 + <имя>_events.csv. Возвращает список тревог.
     on_frame(t, frame, people, warp, monitor, visible) — если задан, вызывается после каждого
     анализируемого кадра основного прохода (так eval/ пишет журналы, ничего не подменяя)."""
@@ -435,7 +488,7 @@ def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
             t = idx / fps                                    # время ВИДЕО, а не часов
 
             if idx % stride == 0:
-                people = find_people(model, tracker, frame, cfg, low_conf, pose_model,
+                people = find_people(model, tracker, frame, cfg, low_conf,
                                      kp_model if monitor.view == OBLIQUE else None)   # сверху точки не работают
                 if isinstance(tracker, CameraAwareBotSort):
                     warp = tracker.last_warp             # тот же сдвиг камеры, что использовал трекер
@@ -477,15 +530,15 @@ def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
         checks_csv = out_dir / f"{path.stem}_checks.csv"
         checks_partial = out_dir / f"{path.stem}_checks.partial.csv"
         if complete:
-            write_csv(out_csv, path.name, monitor.events, fps, scale, monitor.view)
-            write_checks_csv(checks_csv, path.name, monitor.checks, scale)
+            write_csv(out_csv, path.name, monitor.events, fps, scale, monitor.view, (w0, h0))
+            write_checks_csv(checks_csv, path.name, monitor.checks, scale, (w0, h0))
             partial.unlink(missing_ok=True)
             checks_partial.unlink(missing_ok=True)
         else:
             out_csv.unlink(missing_ok=True)
             checks_csv.unlink(missing_ok=True)
-            write_csv(partial, path.name, monitor.events, fps, scale, monitor.view)
-            write_checks_csv(checks_partial, path.name, monitor.checks, scale)
+            write_csv(partial, path.name, monitor.events, fps, scale, monitor.view, (w0, h0))
+            write_checks_csv(checks_partial, path.name, monitor.checks, scale, (w0, h0))
             print(f"  ВНИМАНИЕ: обработка прервана на кадре {idx} из {total}, тревоги до этого места -> {partial}")
 
     took = time.time() - t_start
@@ -499,24 +552,25 @@ def process_video(path, cfg, model, out_dir, pose_model=None, on_frame=None):
     return monitor.events
 
 
-def write_checks_csv(path, video_name, checks, scale):
+def write_checks_csv(path, video_name, checks, scale, src_size=("", "")):
     """Сигналы «лежит без движения» (CHECK): не тревоги, а просьба оператору посмотреть."""
     with open(path, "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=["video", "track_id", "earlier_ids", "check_s", "check_time", "state",
-                                           "x1", "y1", "x2", "y2"])
+                                           "x1", "y1", "x2", "y2", "src_w", "src_h", "reason"])
         wr.writeheader()
         for e in checks:
             x1, y1, x2, y2 = (round(v / scale) for v in e["box"])
             wr.writerow({"video": video_name, "track_id": e["track_id"], "earlier_ids": e["earlier_ids"],
                          "check_s": e["check_s"], "check_time": fmt_time(e["check_s"]), "state": e["state"],
-                         "x1": x1, "y1": y1, "x2": x2, "y2": y2})
+                         "x1": x1, "y1": y1, "x2": x2, "y2": y2, "src_w": src_size[0], "src_h": src_size[1],
+                         "reason": e.get("reason", "still")})
 
 
-def write_csv(path, video_name, events, fps, scale, view):
-    """Одна строка на тревогу. Координаты рамки — в пикселях ИСХОДНОГО видео."""
+def write_csv(path, video_name, events, fps, scale, view, src_size=("", "")):
+    """Одна строка на тревогу. Координаты рамки — в пикселях ИСХОДНОГО видео (его размер — src_w x src_h)."""
     cols = ["video", "camera_view", "track_id", "earlier_ids", "fall_start_s", "fall_start_time",
             "alarm_s", "alarm_time", "alarm_frame", "transition_s", "fall_speed", "down_share", "speed", "recovered_s",
-            "x1", "y1", "x2", "y2"]
+            "x1", "y1", "x2", "y2", "src_w", "src_h"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=cols)
         wr.writeheader()
@@ -531,6 +585,7 @@ def write_csv(path, video_name, events, fps, scale, view):
                 "fall_speed": e.get("fall_speed", ""),
                 "down_share": e["down_share"], "speed": e["speed"],
                 "recovered_s": e["recovered_s"], "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+                "src_w": src_size[0], "src_h": src_size[1],
             })
 
 
@@ -552,12 +607,15 @@ def process_source(source, config_path, view=None):
     out_dir = resolve(cfg, cfg.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     model = YOLO(str(resolve(cfg, cfg.model)))      # модель грузим один раз на все видео
-    pose_model = YOLO(str(resolve(cfg, cfg.pose_model))) if cfg.pose_mode in ("classifier", "hybrid") else None
 
     for i, v in enumerate(videos, 1):
         print(f"[{i}/{len(videos)}] {v.name}")
         try:
-            process_video(v, cfg, model, out_dir, pose_model)
+            process_video(v, cfg, model, out_dir)
         except StopRequested:
             print(f"Остановлено: не обработано видео: {len(videos) - i}")
             break
+        except Exception as e:                      # один битый файл не должен останавливать всю папку
+            if len(videos) == 1:
+                raise
+            print(f"  ОШИБКА при обработке {v.name}: {type(e).__name__}: {e} — переходим к следующему")

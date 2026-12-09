@@ -57,12 +57,6 @@ def to_web_mp4(src, dst):
                     "-movflags", "+faststart", "-an", str(dst)], check=True)
 
 
-def read_rows(path, cols):
-    if not Path(path).exists():
-        return []
-    return [[r[c] for c in cols] for r in csv.DictReader(open(path, encoding="utf-8"))]
-
-
 def summary(alarms, checks, view, seconds, took=None):
     lines = []
     if alarms:

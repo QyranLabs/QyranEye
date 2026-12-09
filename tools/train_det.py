@@ -37,6 +37,9 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--fraction", type=float, default=1.0, help="доля обучающих кадров (для пробы)")
     ap.add_argument("--device", default="mps")
+    ap.add_argument("--freeze", type=int, default=0,
+                    help="заморозить первые N слоёв (10 = вся основа сети): модель меньше забывает то, что умела")
+    ap.add_argument("--lr0", type=float, default=0.0005)
     a = ap.parse_args()
 
     YOLO(a.model).train(
@@ -50,7 +53,7 @@ def main():
         scale=0.6,                 # люди бывают разного размера (и в обучении мельче, чем в работе)
         mosaic=1.0, close_mosaic=5,
         hsv_h=0.015, hsv_s=0.5, hsv_v=0.4,
-        optimizer="AdamW", lr0=0.0005, warmup_epochs=1,   # дообучение: шаг небольшой, чтобы не забыть, что умела
+        optimizer="AdamW", lr0=a.lr0, freeze=a.freeze or None, warmup_epochs=1,   # дообучение: шаг небольшой, чтобы не забыть, что умела
                                                            # модель (при optimizer=auto lr0 игнорируется)
         workers=2, seed=0, deterministic=True, plots=True, verbose=False,
     )

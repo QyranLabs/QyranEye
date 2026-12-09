@@ -21,7 +21,7 @@ from video_pipeline import load_config
 from fall_logic import FallMonitor
 
 BASE = load_config(PROJECT / "config.yaml")
-KNOWN_LIMITS = {"N4 широкий шаг каждые 0.4 с (40x75)"}
+KNOWN_LIMITS = {"N4 широкий шаг каждые 0.4 с (40x75)", "SIT3 сел, ноги вперёд, без точек тела"}
 
 FPS = 15.0
 fails = []
@@ -29,7 +29,6 @@ fails = []
 
 def cfg_with(**kw):
     c = copy.copy(BASE)
-    c.pose_mode = "geometry"          # по умолчанию тесты проверяют правила; режим сети — явно
     for k, v in kw.items():
         setattr(c, k, v)
     return c
@@ -47,9 +46,14 @@ def box(w, h, cx=500, cy=500):
     return (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 
 
+# Сценарии N*/V* проверяют саму цепочку падения сверху, поэтому идут с nadir_fall_as_check выключенным;
+# с включённым флагом (по умолчанию в config.yaml) FALL сверху становится CHECK nadir — это проверяет C9.
+RAW = dict(nadir_fall_as_check=False)
+
+
 def run(name, timeline, expect_final, expect_alarms, view="oblique", secs=20):
     """timeline: t -> (tid, box, kpts|None) или None"""
-    m = FallMonitor(cfg_with(camera_view=view), FPS); states = []
+    m = FallMonitor(cfg_with(camera_view=view, **RAW), FPS); states = []
     for i in range(int(secs * FPS)):
         t = i / FPS
         item = timeline(t)
@@ -129,6 +133,18 @@ NARROW, SIT, FELL = box(28, 82), box(53, 82), box(85, 60)
 run("R3 узкий человек присел и сидит", lambda t: (1, NARROW if t < 3 else SIT, None), "UP", 0, "oblique")
 run("R4 узкий человек упал", lambda t: (1, NARROW if t < 3 else FELL, None), "FALL", 1, "oblique")
 
+# SIT1–SIT3: СИДИТ (старый баг «стоит = сидит» не должен вернуться). Сел за 1 с, сидит 15 с.
+# SIT1: крупный, точки тела видны (туловище прямо), рамка с вытянутыми ногами шире, чем выше -> не «лежит»
+run("SIT1 сел, ноги вперёд, точки тела видны", lambda t: (1, STAND if t < 3 else box(ramp(t, 3, 1, 60, 100), ramp(t, 3, 1, 160, 95)),
+                                                        kpts_for(ramp(t, 3, 1, 0, 10))), "UP", 0, "oblique")
+# SIT2: без точек тела, сидит по-турецки / колени к груди: рамка ниже, но всё ещё выше, чем шире
+run("SIT2 сел, колени к груди, без точек тела", lambda t: (1, STAND if t < 3 else box(ramp(t, 3, 1, 60, 70), ramp(t, 3, 1, 160, 100)),
+                                                         None), "UP", 0, "oblique")
+# SIT3 (известное ограничение, аудит C4): без точек тела (далеко, < 80 px), ноги вытянуты вперёд — рамка как у лежащего.
+# В разметке Okutama так выглядят ~16 % кадров сидящих. Тревоги быть не должно, но по одной рамке их не отличить.
+run("SIT3 сел, ноги вперёд, без точек тела", lambda t: (1, STAND if t < 3 else box(ramp(t, 3, 1, 60, 110), ramp(t, 3, 1, 160, 80)),
+                                                      None), "UP", 0, "oblique")
+
 # R5 (NOMAD Actor099): человека впервые увидели лежащим, он встал и 10 с идёт, рамка «дышит» (w/h 0.68-1.12),
 # потом падает. Раньше LYING держался всю ходьбу, и падения система не видела.
 def r5(t):
@@ -198,7 +214,7 @@ def check_case(name, timeline, expect_checks, expect_alarms=0, secs=25):
         t = i / FPS; item = timeline(t)
         m.update(t, [item] if item else [])
     ok = len(m.checks) == expect_checks and len(m.events) == expect_alarms
-    print(f"{'OK ' if ok else 'FAIL'} {name}: CHECK {[c['check_s'] for c in m.checks]}, тревог {len(m.events)}")
+    print(f"{'OK ' if ok else 'FAIL'} {name}: CHECK {[(c['check_s'], c['reason']) for c in m.checks]}, тревог {len(m.events)}")
     if not ok: fails.append(name)
 # C1: лёг медленно (3 с) и не двигается -> тревоги нет, но через still_check_s — один CHECK
 check_case("C1 лёг медленно и лежит -> CHECK, без тревоги", lambda t: (1, ob(ramp(t, 3, 3, 5, 85)), kpts_for(ramp(t, 3, 3, 5, 85))), 1)
@@ -210,12 +226,33 @@ check_case("C2 лежит и ползёт -> без CHECK",
 check_case("C3 упал и лежит -> тревога, CHECK не дублирует", lambda t: (1, STAND if t < 3.3 else LIE, None), 0, 1)
 # C4: сидит 20 с (рамка как у стоящего) -> ничего
 check_case("C4 сидит -> без CHECK", lambda t: (1, STAND, None), 0)
+# C5: упал быстро, дальше виден урывками (0.7 с из каждых 2 с нет) -> FALL не набирается, но CHECK partly
+check_case("C5 упал, виден урывками -> CHECK partly",
+           lambda t: None if t > 4 and t % 2 < 0.7 else (1, STAND if t < 3.3 else LIE, None), 1)
+# C6: упал быстро и сразу пропал (детектор потерял лежащего) -> CHECK lost
+check_case("C6 упал, лежал 3 с и пропал -> CHECK lost", lambda t: None if t > 6.5 else (1, STAND if t < 3.3 else LIE, None), 1)
+# C6b: упал и пропал почти сразу (< lost_seen_min_s) -> ничего: так выглядят и мелькающие ложные рамки
+check_case("C6b упал и сразу пропал -> без CHECK", lambda t: None if t > 4 else (1, STAND if t < 3.3 else LIE, None), 0)
+# C7: споткнулся, встал и ушёл из кадра -> ничего (пропал стоящим)
+check_case("C7 споткнулся, встал, ушёл -> без CHECK",
+           lambda t: None if t > 6 else (1, LIE if 3.3 <= t < 4 else STAND, None), 0)
+# C8: упал, пропал на 2.5 с и вернулся с новым номером -> CHECK lost (рано), потом CHECK лежит без движения
+check_case("C8 упал, сразу пропал 2.5 с, новый номер -> только CHECK still (позже)",
+           lambda t: None if 3.6 < t < 6.1 else (1 if t < 4 else 2, STAND if t < 3.3 else LIE, None), 1)
+
+# C9: сверху упал (= быстро лёг), флаг nadir_fall_as_check (по умолчанию) -> вместо тревоги CHECK nadir; без флага — тревога (N1)
+m9 = FallMonitor(cfg_with(camera_view="nadir"), FPS)   # флаг из config.yaml (включён)
+for i in range(int(20 * FPS)):
+    m9.update(i / FPS, [(1, nad(i / FPS, 3, .5, 32, 95), None)])
+ok9 = len(m9.events) == 0 and [c["reason"] for c in m9.checks] == ["nadir"]
+print(f"{'OK ' if ok9 else 'FAIL'} C9 сверху упал, nadir_fall_as_check -> CHECK nadir: CHECK {[(c['check_s'], c['reason']) for c in m9.checks]}, тревог {len(m9.events)}")
+if not ok9: fails.append("C9 сверху упал, nadir_fall_as_check -> CHECK nadir")
 
 # ---------------- ПРОВЕРКА ПЕРЕД ТРЕВОГОЙ, КРАЙ КАДРА, ДВИЖЕНИЕ ДРОНА ----------------
 print("=== проверка перед тревогой ===")
-def loop(name, frame_fn, expect_alarms, expect_state=None, view="oblique", secs=20, frame_size=None, pose_mode="geometry"):
+def loop(name, frame_fn, expect_alarms, expect_state=None, view="oblique", secs=20, frame_size=None):
     """frame_fn(i, t) -> (people, warp)"""
-    m = FallMonitor(cfg_with(camera_view=view, pose_mode=pose_mode), FPS, frame_size)
+    m = FallMonitor(cfg_with(camera_view=view), FPS, frame_size)
     for i in range(int(secs * FPS)):
         t = i / FPS
         people, warp = frame_fn(i, t)
@@ -249,48 +286,12 @@ loop("T3b дрон плывёт, БЕЗ поправки -> ошибочная �
 loop("T4 рамка у края кадра", lambda i, t: ([(1, STAND if t < 3 else (0, 470, 200, 540), None)], None), 0,
      frame_size=(1920, 1080))
 
-# ---------------- НЕЙРОСЕТЬ ПОЗЫ ----------------
-print("=== нейросеть позы ===")
-def net(i, t, p_fn, b_fn=lambda t: STAND):
-    return [(1, b_fn(t), None, p_fn(t))], None
-loop("P1 сеть: стоит 3 с, за 0.4 с «лежит» -> тревога", lambda i, t: net(i, t, lambda t: 0.05 if t < 3 else (0.4 if t < 3.4 else 0.9)), 1, "FALL", pose_mode="classifier")
-loop("P2 сеть: рамка вытянута как у лежащего, но сеть говорит «стоит» -> нет тревоги",
-     lambda i, t: net(i, t, lambda t: 0.05, lambda t: STAND if t < 3 else LIE), 0, "UP", pose_mode="classifier")
-loop("P3 сеть: человек с сумкой сверху (вытянутая рамка), сеть «стоит» -> UP",
-     lambda i, t: net(i, t, lambda t: 0.1, lambda t: box(40, 90)), 0, "UP", view="nadir", pose_mode="classifier")
-loop("P4 сеть: уже лежит при появлении -> LYING, без тревоги", lambda i, t: net(i, t, lambda t: 0.95), 0, "LYING", pose_mode="classifier")
-m = FallMonitor(cfg_with(camera_view="oblique", pose_mode="geometry"), FPS)
-for i in range(int(12 * FPS)):
-    t = i / FPS; m.update(t, [(1, STAND, None, 0.99)])
-ok = m.tracks[1].state == "UP"
-print(f"{'OK ' if ok else 'FAIL'} P5 pose_mode=geometry: ответ сети игнорируется -> {m.tracks[1].state}")
-if not ok: fails.append("P5")
-
-# ---------------- СОВМЕСТНЫЙ РЕЖИМ (hybrid) ----------------
-print("=== hybrid ===")
-def hyb(b_fn, p_fn, np_fn=lambda t: 0.0):
-    return lambda i, t: ([(1, b_fn(t), None, {"lying": p_fn(t), "not_person": np_fn(t)})], None)
-H = dict(pose_mode="hybrid")
-loop("H1 настоящее падение: форма быстро, сеть «лежит» -> тревога",
-     hyb(lambda t: ob(ramp(t, 3, .3, 5, 85)), lambda t: 0.05 if t < 3.3 else 0.9), 1, "FALL", **H)
-loop("H2 сверху человек с сумкой: форма «лежит», сеть «нет» -> не лежит",
-     hyb(lambda t: box(40, 90), lambda t: 0.05), 0, "UP", view="nadir", **H)
-loop("H3 «лежит» только по сети (форма стоя) -> LYING, без тревоги",
-     hyb(lambda t: STAND, lambda t: 0.05 if t < 3 else 0.95), 0, "LYING", **H)
-loop("H4 медленно лёг за 3 с (угол туловища), сеть переключилась резко -> LYING, без тревоги",
-     lambda i, t: ([(1, ob(ramp(t, 3, 3, 5, 85)), kpts_for(ramp(t, 3, 3, 5, 85)),
-                     {"lying": 0.05 if t < 4 else 0.95, "not_person": 0.0})], None), 0, "LYING", **H)
-loop("H5 «не человек» (сумка) быстро «легла» -> без тревоги",
-     hyb(lambda t: STAND if t < 3 else LIE, lambda t: 0.9, lambda t: 0.9), 0, None, **H)
-loop("H6 форма упала быстро, но сеть не согласна (0.4) -> отмена, без тревоги",
-     hyb(lambda t: STAND if t < 3 else LIE, lambda t: 0.05 if t < 3 else 0.4), 0, None, **H)
-
 # ---------------- AUTO: определение ракурса ----------------
 print("=== auto ===")
 def scene(name, falling, others, expect_view, objects=None, secs=20):
     """Сцена из нескольких людей: falling(t) -> рамка падающего (id 1), others — рамки
     стоящих (id 2, 3, ...), objects — рамки предметов только в первых 2 кадрах."""
-    m = FallMonitor(cfg_with(camera_view="auto"), FPS)
+    m = FallMonitor(cfg_with(camera_view="auto", **RAW), FPS)
     for i in range(int(secs * FPS)):
         t = i / FPS
         people = [(1, falling(t), None)] + [(k + 2, b, None) for k, b in enumerate(others)]
