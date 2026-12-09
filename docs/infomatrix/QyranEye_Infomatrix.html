@@ -124,7 +124,7 @@
       <tr><td>Online demo</td><td><a href="https://zhangir954--qyraneye-ui.us-east.modal.run">zhangir954--qyraneye-ui.us-east.modal.run</a> (videos up to 30 s)</td></tr>
     </table>
   </div>
-  <div class="toc">1 Problem · 2 Solution · 3 Conclusion · 4 Screenshots · Appendix A: Sources and third-party components · Appendix B: AI Use Declaration</div>
+  <div class="toc">1 Problem · 2 Solution · 3 Conclusion · 4 Screenshots · Appendix A: Sources and third-party components · Appendix B: AI Use Declaration · Appendix C: Earlier presentation (Rule 11.4)</div>
 </section>
 
 <!-- ================= 1. PROBLEM ================= -->
@@ -306,7 +306,7 @@ sitting, dancing and fighting). The results below come from one script, <code>ev
   <tr><td>Correct status (standing or lying) for the people found</td><td class="n">87 %</td></tr>
   <tr><td>False FALL alarms: 18 Okutama, 3 NOMAD and 55 MOD20 clips</td><td class="n" style="color:var(--green)">0</td></tr>
   <tr><td>Real fall in the snow / the stumble before it</td><td class="n">alarm 4 s after the fall / no alarm</td></tr>
-  <tr><td>CHECK signals on the labelled Okutama videos</td><td class="n">4, all on people who really lie</td></tr>
+  <tr><td>CHECK signals "lying still 10 s" on the labelled Okutama videos</td><td class="n">4, all on people who really lie</td></tr>
   <tr><td>Automated scenario tests of the fall logic (<code>tests/test_fall_logic.py</code>)</td><td class="n">58 of 60 pass</td></tr>
 </table>
 <div class="note"><b>Honest limits.</b> These are development results: the same videos were used to build the system. We have only one real
@@ -341,12 +341,14 @@ it was shown while ignoring the stumble before it (<span class="ref">Figures 5�
   <div>
     <h2>Next steps</h2>
     <ul>
-      <li><b>Our own filming</b> with a FIMI X8 SE drone at 5–20 m: 36 staged falls and 72 normal actions by 3 people, scored once on people the system was never tuned on.</li>
-      <li><b>Fine-tune the detector</b> for the straight-down view (the training tools are written).</li>
+      <li><b>Our own filming</b> with a FIMI X8 SE drone at 6–20 m, camera tilted 30–60°: 60 staged falls and 96 normal actions by 3 people. 40 falls are scored once, on people the system was never tuned on, against criteria written down in advance.</li>
+      <li><b>Pick the detector on our footage:</b> our fine-tuned detector finds more people but no more falls yet, so it is not switched on.</li>
       <li><b>A pilot with a rescue team</b> to test it on real search flights.</li>
     </ul>
   </div>
 </div>
+<div class="note" style="margin-top:6pt"><b>Earlier presentation (Rule 11.4).</b> QyranEye was presented at Venture Startup Battle 2026
+with an earlier version: the online demo and the local web app. What is new since then is listed in Appendix C.</div>
 
 <!-- ================= 4. SCREENSHOTS ================= -->
 <h1 class="pb"><span class="num">4</span>Screenshots</h1>
@@ -395,6 +397,10 @@ it was shown while ignoring the stumble before it (<span class="ref">Figures 5�
   <tr><td class="n">Okutama-Action</td><td>Testing detection and posture; training data for the posture classifier we tried; cover, Figures 1, 7, 8</td><td>M. Barekatain et al., CVPR Workshops 2017; CC BY-NC-SA 3.0</td></tr>
   <tr><td class="n">NOMAD</td><td>False-alarm tests (people lying down on purpose)</td><td>A. M. Russell Bernal et al., WACV 2024; CC BY 4.0</td></tr>
   <tr><td class="n">MOD20</td><td>False-alarm tests (55 drone clips)</td><td>A. G. Perera, Y. W. Law, T. T. Ogunwa, J. Chahl, IEEE Trans. Human-Machine Systems, 2020</td></tr>
+  <tr><td class="n">GMDCSA-24</td><td>Real indoor falls: is a fall faster than lying down on purpose?</td><td>Zenodo 12921216; CC BY 4.0</td></tr>
+  <tr><td class="n">OmniFall (synthetic part)</td><td>AI-generated videos of falls and lying down</td><td>CC BY-NC 4.0</td></tr>
+  <tr><td class="n">Web videos</td><td>Extra tests: falls and lying in public videos (YouTube, Pexels)</td><td>Links in <code>eval/sets/web.csv</code></td></tr>
+  <tr><td class="n">Poly Haven, MakeHuman, Mixamo</td><td>Ground, people and motion for the Blender test bench</td><td>CC0; CC0; Adobe Mixamo free animations</td></tr>
   <tr><td class="n">Mixkit stock video 23814</td><td>The real fall in the snow (tests, Figures 2, 5, 6, 9, 10, demo video)</td><td>Mixkit free licence</td></tr>
 </table>
 <p class="small">Everything else (the pipeline in <code>video_pipeline.py</code>, the fall logic in <code>fall_logic.py</code>, the evaluation scripts,
@@ -413,6 +419,21 @@ the web app and the tests) is written by the team; see the commit history of the
   <li><b>Our part.</b> The team chose the problem and the approach, collected and prepared the test videos, ran and checked the experiments,
   made the design decisions and is responsible for the result. The numbers in this document come from our own scripts and runs (mainly <code>eval/report.py</code>)
   and from the dataset labels.</li>
+</ul>
+
+<h1 style="margin-top:14pt">Appendix C. Earlier presentation (Rule 11.4)</h1>
+<p>QyranEye was presented at Venture Startup Battle 2026 with an earlier version: the online demo and the local web app. New since then:</p>
+<ul>
+  <li><b>Two more CHECK signals:</b> a fast fall seen only in parts, and a person lost from view after lying down.</li>
+  <li><b>Straight-down view:</b> a fall now gives a CHECK hint, not an alarm, because from above a fall and lying down look the same.</li>
+  <li><b>Blender test bench:</b> synthetic drone-view clips of falls, lying and sitting, with 3D people and motion capture.</li>
+  <li><b>New tests:</b> real indoor falls (GMDCSA-24), AI-generated falls (OmniFall), and public web videos whose expected results
+  were written down before the first run.</li>
+  <li><b>Fine-tuned detector:</b> it finds more people but no more falls yet, so it is not switched on.</li>
+  <li><b>Posture classifier removed:</b> it found far fewer lying people than our rules (Section 2.3).</li>
+  <li><b>Operator screen</b> that shows each alarm and CHECK with a picture.</li>
+  <li><b>Success criteria and a filming plan</b> for 60 staged falls, written down before filming.</li>
+  <li><b>English version</b> of the web app and the README, a fix for the status text on small videos, this documentation and the demo video.</li>
 </ul>
 </section>
 

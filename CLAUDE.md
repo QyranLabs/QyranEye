@@ -22,7 +22,8 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
   `tools/operator_page.py` → `results/operator.html` (operator screen); a copy with 2 clips is in `demo/operator/`.
 - `web/app.py` — Flask web demo (upload a video, see alarms); calls the same `process_video()`.
   `site/` — public site (Cloudflare Pages). `docs/infomatrix/` — Infomatrix PDF (built from the HTML with Chrome headless
-  `--print-to-pdf --no-pdf-header-footer`; keep it 9 pages) and `submission.md` (form texts).
+  `--print-to-pdf --no-pdf-header-footer`; 10 pages: cover, 7 counted, 2 appendix pages; Appendix C = Rule 11.4,
+  shown at Venture Startup Battle 2026) and `submission.md` (form texts).
 - Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history. Infomatrix doc
   describes it as "tried and removed" (fixed 9 Dec 2026). The product's neural nets: YOLO26s detector + YOLO26n-pose.
 
