@@ -65,9 +65,7 @@ def get_models(cfg):
     if "model" not in _models:
         from ultralytics import YOLO
         _models["model"] = YOLO(str(resolve(cfg, cfg.model)))
-        _models["pose"] = (YOLO(str(resolve(cfg, cfg.pose_model)))
-                           if cfg.pose_mode in ("classifier", "hybrid") else None)
-    return _models["model"], _models["pose"]
+    return _models["model"]
 
 
 def set_job(job_id, **kw):
@@ -134,7 +132,7 @@ def run_job(job_id, video_path, view):
             cfg = base_config()
             cfg.camera_view = view
             set_job(job_id, state="loading", device=str(cfg.device))
-            model, pose_model = get_models(cfg)
+            model = get_models(cfg)
 
             cap = cv2.VideoCapture(str(video_path))
             if not cap.isOpened():
@@ -161,7 +159,7 @@ def run_job(job_id, video_path, view):
                 elapsed = time.time() - started
                 set_job(job_id, t=round(t, 2), elapsed=round(elapsed, 1))
 
-            events = process_video(video_path, cfg, model, out_dir, pose_model, on_frame=on_frame)
+            events = process_video(video_path, cfg, model, out_dir, on_frame=on_frame)
             if events is None:
                 raise ValueError("Could not open the video. Try .mp4 or .mov.")
 

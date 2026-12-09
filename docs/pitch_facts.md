@@ -32,7 +32,7 @@ spot first instead of watching hours of footage. A person always makes the final
 | Real fall in the snow video | alarm 4 s after the fall (21.0 s) |
 | NOMAD drone videos, people lying down on purpose | no false alarm |
 | Speed of a fall vs lying down (shoulders, body heights per second) | falls 1.5 and 2.3; lying down 0.83–0.84; squatting 0.92; walking ≤ 0.85 |
-| Automated scenario tests | 61 of 62 scenarios pass (the 1 failing is a known limit) |
+| Automated scenario tests | 58 of 60 scenarios pass (the 2 failing are known limits) |
 
 ## Honest limits (put at least the first two on a slide)
 - **Only one real fall video so far** — public drone datasets contain no falls. No accuracy claim for real falls yet.
