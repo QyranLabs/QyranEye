@@ -119,7 +119,7 @@
     <table>
       <tr><td>Team</td><td>QyranLabs: Yertugan, Zhangir, Nadir</td></tr>
       <tr><td>Application</td><td>Web application that runs offline on a laptop, a command-line tool and an online demo</td></tr>
-      <tr><td>AI component</td><td>Neural networks find, track and read the posture of every person (YOLO26, BoT-SORT, our fine-tuned classifier)</td></tr>
+      <tr><td>AI component</td><td>Neural networks find every person and their body keypoints (YOLO26 detector and pose model); a tracker (BoT-SORT) follows each one; our own logic decides</td></tr>
       <tr><td>Source code</td><td><a href="https://github.com/QyranLabs/QyranEye">github.com/QyranLabs/QyranEye</a></td></tr>
       <tr><td>Online demo</td><td><a href="https://zhangir954--qyraneye-ui.us-east.modal.run">zhangir954--qyraneye-ui.us-east.modal.run</a> (videos up to 30 s)</td></tr>
     </table>
@@ -219,7 +219,7 @@ start screen <span class="ref">Figure 9</span>, results <span class="ref">Figure
         <div class="arr">›</div>
         <div class="blk ai col"><b>Track <span class="tag ai">AI</span></b>BoT-SORT + camera-motion correction</div>
         <div class="arr">›</div>
-        <div class="blk ai col"><b>Posture <span class="tag ai">AI</span></b>box shape, keypoints (YOLO26n-pose), classifier</div>
+        <div class="blk ai col"><b>Posture <span class="tag ai">AI</span></b>box shape, keypoints (YOLO26n-pose)</div>
       </div>
       <div style="height:5pt"></div>
       <div class="row">
@@ -256,9 +256,9 @@ Our logic then turns these signals into a decision: <b>fall, lying down on purpo
       <td>A stable number for each person; the drone's own movement is not taken for the person's.</td></tr>
   <tr><td class="n">Body keypoints</td><td>YOLO26n-pose on the person cut out and enlarged to 384 px (people ≥ 80 px, tilted view)</td>
       <td>Finds shoulders, hips and ankles. Tells <b>squatting</b> from <b>lying</b> and measures how fast the body goes down.</td></tr>
-  <tr><td class="n">Posture classifier</td><td>YOLO26n-cls that we fine-tuned on person crops from Okutama-Action (<code>pose_cls.pt</code>, <code>pose_cls_v2.pt</code>)</td>
-      <td>Optional modes. The hybrid mode reached <b>90.4 %</b> correct posture and only 0.8 % false "lying", but found fewer lying people
-      (25.5 % against 64.8 %), so the default stays the geometry mode.</td></tr>
+  <tr><td class="n">Posture classifier (tried and removed)</td><td>YOLO26n-cls that we fine-tuned on person crops from Okutama-Action</td>
+      <td>Removed in Dec 2026. It reached <b>90.4 %</b> correct posture, but found far fewer lying people
+      (25.5 % against 64.8 %), so the simple rules won.</td></tr>
 </table>
 
 <div class="cols" style="gap:16pt">
@@ -387,11 +387,11 @@ it was shown while ignoring the stumble before it (<span class="ref">Figures 5�
 <h1>Appendix A. Sources and third-party components</h1>
 <table>
   <tr><th style="width:25%">Component</th><th style="width:43%">Used for</th><th>Licence / reference</th></tr>
-  <tr><td class="n">Ultralytics YOLO26</td><td>Person detector (yolo26s), keypoints (yolo26n-pose), base of our classifier (yolo26n-cls)</td><td>AGPL-3.0, ultralytics.com</td></tr>
+  <tr><td class="n">Ultralytics YOLO26</td><td>Person detector (yolo26s), keypoints (yolo26n-pose); yolo26n-cls for the posture classifier we tried and removed</td><td>AGPL-3.0, ultralytics.com</td></tr>
   <tr><td class="n">BoT-SORT</td><td>Multi-person tracking (through Ultralytics)</td><td>N. Aharon, R. Orfaig, B.-Z. Bobrovsky, BoT-SORT, arXiv:2206.14651, 2022</td></tr>
   <tr><td class="n">PyTorch, OpenCV, NumPy</td><td>Running the networks, reading and drawing video</td><td>BSD / Apache-2.0</td></tr>
   <tr><td class="n">Flask, Gradio, Modal</td><td>Web app, online demo, cloud hosting of the demo</td><td>BSD-3 / Apache-2.0 / cloud service (free credits)</td></tr>
-  <tr><td class="n">Okutama-Action</td><td>Testing detection and posture; training data for our classifier; cover, Figures 1, 7, 8</td><td>M. Barekatain et al., CVPR Workshops 2017; CC BY-NC-SA 3.0</td></tr>
+  <tr><td class="n">Okutama-Action</td><td>Testing detection and posture; training data for the posture classifier we tried; cover, Figures 1, 7, 8</td><td>M. Barekatain et al., CVPR Workshops 2017; CC BY-NC-SA 3.0</td></tr>
   <tr><td class="n">NOMAD</td><td>False-alarm tests (people lying down on purpose)</td><td>A. M. Russell Bernal et al., WACV 2024; CC BY 4.0</td></tr>
   <tr><td class="n">MOD20</td><td>False-alarm tests (55 drone clips)</td><td>A. G. Perera, Y. W. Law, T. T. Ogunwa, J. Chahl, IEEE Trans. Human-Machine Systems, 2020</td></tr>
   <tr><td class="n">Mixkit stock video 23814</td><td>The real fall in the snow (tests, Figures 2, 5, 6, 9, 10, demo video)</td><td>Mixkit free licence</td></tr>
@@ -402,8 +402,8 @@ the web app and the tests) is written by the team; see the commit history of the
 <h1 style="margin-top:16pt">Appendix B. AI Use Declaration</h1>
 <p>As required by Section 11 of the Rules, we disclose how AI tools were used in this project.</p>
 <ul>
-  <li><b>AI inside the product.</b> The neural networks in Appendix A (the YOLO26 detector, the pose model and our fine-tuned posture
-  classifier) are part of QyranEye itself.</li>
+  <li><b>AI inside the product.</b> The neural networks in Appendix A (the YOLO26 detector and the pose model) are part of
+  QyranEye itself.</li>
   <li><b>AI coding assistant.</b> We used Claude Code (Anthropic) as a coding assistant throughout the project: to write and refactor code
   (pipeline, fall logic, evaluation scripts, web app), to run experiments, and to draft and translate documentation. Commits made with its
   help are marked <code>Co-Authored-By: Claude</code> in the repository history.</li>

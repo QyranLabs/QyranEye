@@ -1,6 +1,9 @@
 # QyranEye — notes for Claude
 
-Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 m). Student project (Venture KZ pitch).
+Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 m). Student project, team QyranLabs
+(Yertugan, Zhangir, Nadir): Conrad Challenge (deadline 5 Jan 2027), INFOMATRIX-ASIA 2027 (AI Solutions), Venture KZ.
+Repo: github.com/QyranLabs/QyranEye, branch `main` (teammates push there too: `web/`, `site/`, `docs/infomatrix/`).
+This file is also read by Claude Desktop (chat, no shell): keep it the single up-to-date summary.
 
 ## Rules
 - Answer in **Russian**, short and simple; the user has a small usage limit. Honest numbers only.
@@ -16,8 +19,12 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
   is NOT switched on (finds more people, but no more falls and confuses lie-down with fall more often);
   test configs in `eval_results/det_ft/config_*.yaml` (assist variant = candidate).
 - Outputs: `results/<name>_fall.mp4`, `_events.csv`, `_checks.csv` (box in source px, `src_w/src_h`).
-  `tools/operator_page.py` → `results/operator.html` (operator screen).
-- Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history.
+  `tools/operator_page.py` → `results/operator.html` (operator screen); a copy with 2 clips is in `demo/operator/`.
+- `web/app.py` — Flask web demo (upload a video, see alarms); calls the same `process_video()`.
+  `site/` — public site (Cloudflare Pages). `docs/infomatrix/` — Infomatrix PDF (built from the HTML with Chrome headless
+  `--print-to-pdf --no-pdf-header-footer`; keep it 9 pages) and `submission.md` (form texts).
+- Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history. Infomatrix doc
+  describes it as "tried and removed" (fixed 9 Dec 2026). The product's neural nets: YOLO26s detector + YOLO26n-pose.
 
 ## Checks (run after any logic change; all fast, no detector)
 - `.venv/bin/python tests/test_fall_logic.py` — 60 scenarios; known failures N4 and SIT3 (sitting, legs out, no keypoints → FALL).
@@ -39,10 +46,18 @@ Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 
 - Fall vs fast deliberate lie-down: not separable on synthetic data (tried keypoint-speed fallback, box-top speed).
 - Nadir (top-down): standing vs lying not separable by box shape.
 - Blender bench (`tools/blender_batch.py` → `datasets/blender/`, 30 clips, 8 Dec 2026): falls 9/18 alarms (oblique 9/15, nadir 0/3).
-  Misses: lying along the camera's line of sight looks MID/UP; ID change during the fall. Replay without detector:
+  Misses: lying along the camera's line of sight looks MID/UP (at 45° its box equals a standing one — geometry limit);
+  keypoints lost just before "lay down" → fall speed from walking frames → judged "lay down" (not an ID change). Replay without detector:
   `eval/dump_pose_feats.py` → `eval/replay_feats.py`. Tried and rejected: lying classifier (`eval/train_lie_clf.py`, not
   better than the rule) and a "long MID = fall" rule (4 false alarms on real Okutama). Notes: `_audit/blender_run_2026-12-08.md`.
   Option `fall_speed_stale_s` (off, 0.0): keypoints lost before "lay down" → judge by transition time. Blender 9→11/18,
   +1 false (kneel-sit); real 84 clips unchanged. Decide on own footage.
-- Next: user films → `fall_recall.py` → decide fall-vs-lie rule and detector on real data.
+- Top-down 90° (nadir), 9 Dec 2026 analysis: stop tuning it. From above a standing person and a lying one (limbs spread)
+  give the same box, the fall itself moves toward the camera, the detector finds only ~62 % of people from above, and
+  search flights film tilted anyway (wider view). Keep the current behaviour (nadir FALL → CHECK only, no alarm), say
+  in docs "works best tilted 30–60°; straight down gives only CHECK hints". Shooting plan still has roll 4 (15 nadir
+  falls, optional, last) — user to decide whether to drop it and film those falls tilted.
+- 9 Dec 2026: audit branch merged into `main` and pushed (up to a2d675b). Web demo fixed (it still loaded the removed
+  pose net). `flask` and `scikit-learn` installed in `.venv`.
+- Next: user films → `fall_recall.py` → decide fall-vs-lie rule, `fall_speed_stale_s` and detector on real data.
 - Later: GPS from FIMI telemetry (unknown if saved), live stream.
