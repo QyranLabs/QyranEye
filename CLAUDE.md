@@ -37,7 +37,7 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
   expectations fixed in `eval/sets/web.csv` before first run; measurement only. Dec 2026: 13/16 as expected
   (misses: fainting collapse = slow → LYING; collapse from crouch lost by detector; FALL on already-lying person after ID hand-over). `eval/gmdcsa_probe.py` — real indoor
   falls (GMDCSA-24): fall vs lie_down speeds overlap (1.02 vs 1.14 heights/s), holdout subjects 2,3 untouched.
-- Own footage: `fimi/videos/<view>/` + `fimi/labels.csv` → `tools/check_footage.py` → `main.py ... --view oblique` → `eval/fall_recall.py`.
+- Own footage: `fimi/videos/oblique/` + `fimi/labels.csv` → `tools/check_footage.py` → `main.py ... --view oblique` → `eval/fall_recall.py`.
   Plan: `docs/shooting_plan.md` (section 0 = phone from a balcony).
 - `demo/examples/*.mp4` are annotated outputs, not sources; sources are in `test_videos/`.
 
@@ -55,8 +55,8 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
 - Top-down 90° (nadir), 9 Dec 2026 analysis: stop tuning it. From above a standing person and a lying one (limbs spread)
   give the same box, the fall itself moves toward the camera, the detector finds only ~62 % of people from above, and
   search flights film tilted anyway (wider view). Keep the current behaviour (nadir FALL → CHECK only, no alarm), say
-  in docs "works best tilted 30–60°; straight down gives only CHECK hints". Shooting plan still has roll 4 (15 nadir
-  falls, optional, last) — user to decide whether to drop it and film those falls tilted.
+  in docs "works best tilted 30–60°; straight down gives only CHECK hints". User agreed: shooting plan has no top-down
+  roll; roll 4 is now 8 m at 30°, so all 60 falls are tilted and the test set has 40 (`docs/criteria.md`: 32–40 = works).
 - 9 Dec 2026: audit branch merged into `main` and pushed (up to a2d675b). Web demo fixed (it still loaded the removed
   pose net). `flask` and `scikit-learn` installed in `.venv`.
 - Next: user films → `fall_recall.py` → decide fall-vs-lie rule, `fall_speed_stale_s` and detector on real data.
