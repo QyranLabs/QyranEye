@@ -373,8 +373,8 @@
         <p class="mt-3 text-sm text-mute">тревога на настоящем падении в снегу (Mixkit). Споткнулся и встал — без тревоги</p>
       </div>
       <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">60<span class="text-mute">/61</span></p>
-        <p class="mt-3 text-sm text-mute">синтетических сценариев проходят (не проходит только N4)</p>
+        <p class="font-serif text-5xl">58<span class="text-mute">/60</span></p>
+        <p class="mt-3 text-sm text-mute">синтетических сценариев проходят (не проходят только N4 и SIT3 — известные ограничения)</p>
       </div>
       <div class="border-b border-r border-line p-7">
         <p class="font-serif text-5xl">2<span class="text-mute">/2</span> · 22<span class="text-mute">/23</span></p>
@@ -683,7 +683,7 @@ function label(g, x, y, tx, ty, text, gold) {
 /* ---------- этапы ---------- */
 const PHASES = [
   { k: 'ВИДЕО С ДРОНА', t: 'Видео с дрона',
-    d: 'Дрон снимает территорию под углом или строго сверху. QyranEye принимает записанное видео MP4/MOV до 4K, уменьшает кадр до 1080p и считает время по номеру кадра.',
+    d: 'Дрон снимает территорию под углом. Лучше всего QyranEye работает под углом 30–60°; строго сверху даёт только подсказки CHECK, без тревог. QyranEye принимает записанное видео MP4/MOV до 4K, уменьшает кадр до 1080p и считает время по номеру кадра.',
     pw: 'ГОТОВОЕ: OPENCV · НАШЕ: VIDEO_PIPELINE.PY',
     sp: ['Любой дрон: MP4/MOV до 4K', 'Уменьшение кадра до 1080p', 'Ракурс «под углом» / «сверху» указывается обязательно'] },
   { k: 'ПОИСК ЛЮДЕЙ', t: 'Поиск людей',

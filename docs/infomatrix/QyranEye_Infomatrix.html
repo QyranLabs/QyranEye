@@ -183,7 +183,7 @@ and decides what to do: <b>QyranEye points, a person decides.</b></p>
 <h2><span class="num">2.1</span>How a user works with it</h2>
 <div class="flow">
   <div><img src="img/flow_1_upload.jpg" alt=""><div class="s"><b>1</b> Upload a drone video (MP4, MOV, AVI, MKV) and check it in the preview.</div></div>
-  <div><img src="img/flow_2_view.jpg" alt=""><div class="s"><b>2</b> Choose how the camera pointed: tilted or straight down. Press <i>Analyse</i>.</div></div>
+  <div><img src="img/flow_2_view.jpg" alt=""><div class="s"><b>2</b> Choose how the camera pointed: tilted (best, 30–60°) or straight down. Press <i>Analyse</i>.</div></div>
   <div><img src="img/flow_3_progress.jpg" alt=""><div class="s"><b>3</b> The AI checks every frame on the laptop: about half a minute for a 22 s clip on a MacBook.</div></div>
   <div><img src="img/flow_4_result.jpg" alt=""><div class="s"><b>4</b> Result: alarm banner, counters, annotated video, timeline, events and files.</div></div>
 </div>
@@ -307,12 +307,13 @@ sitting, dancing and fighting). The results below come from one script, <code>ev
   <tr><td>False FALL alarms: 18 Okutama, 3 NOMAD and 55 MOD20 clips</td><td class="n" style="color:var(--green)">0</td></tr>
   <tr><td>Real fall in the snow / the stumble before it</td><td class="n">alarm 4 s after the fall / no alarm</td></tr>
   <tr><td>CHECK signals on the labelled Okutama videos</td><td class="n">4, all on people who really lie</td></tr>
-  <tr><td>Automated scenario tests of the fall logic (<code>tests/test_fall_logic.py</code>)</td><td class="n">61 of 62 pass</td></tr>
+  <tr><td>Automated scenario tests of the fall logic (<code>tests/test_fall_logic.py</code>)</td><td class="n">58 of 60 pass</td></tr>
 </table>
 <div class="note"><b>Honest limits.</b> These are development results: the same videos were used to build the system. We have only one real
-fall video so far, and it was not filmed from a drone. Weak cases: people smaller than 80 px seen straight down, people hidden in grass,
-and someone who lies down very fast on purpose (it looks like a fall). The one failing test is a known limit: seen straight down,
-a very wide step can look like lying.</div>
+fall video so far, and it was not filmed from a drone. <b>QyranEye works best with the camera tilted 30–60°; straight down it gives only
+CHECK hints, not alarms</b>, because from above a fall and lying down look the same. Weak cases: people hidden in grass, and someone who
+lies down very fast on purpose (it looks like a fall). The two failing tests are known limits: seen straight down, a very wide step can
+look like lying; sitting with legs out, with no keypoints, can look like a fall.</div>
 
 <!-- ================= 2.5 privacy + 3 conclusion ================= -->
 <h2><span class="num">2.5</span>Privacy, safety and work in the field</h2>
