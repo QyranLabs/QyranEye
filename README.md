@@ -127,8 +127,8 @@ looks like a fall.
 ## Data and licences
 
 - **Okutama-Action** (http://okutama-action.org/, M. Barekatain et al., CVPR Workshops 2017): **CC BY-NC-SA 3.0**,
-  non-commercial use only, with credit. Our posture classifiers are trained on it; commercial use needs the authors'
-  permission or retraining on our own data.
+  non-commercial use only, with credit. Our fine-tuned detector (`runs/detect/det_zoom`, not switched on) is trained
+  on it; commercial use needs the authors' permission or retraining on our own data.
 - **NOMAD** (A. M. Russell Bernal et al., WACV 2024): **CC BY 4.0**. We use Actor042, Actor099 and 31 s of Actor035.
 - **MOD20** (55 clips from above): only for testing, not in git, not published. Its licence still has to be checked.
 - **CHAD**: frames of one fall video are shown in `docs/` and `site/`. Commercial use only with the authors' permission.
@@ -136,6 +136,8 @@ looks like a fall.
 - **Ultralytics YOLO26** models and trackers: **AGPL-3.0**. Review paper in `docs/papers/`: E. Alam et al., arXiv
   2207.10952 (CC BY 4.0).
 - Videos, datasets and results (`drone videos/`, `okutama_*`, `results*/`, `runs/`, `eval_results/`) are not in git.
+- **QyranEye's own code** is under **AGPL-3.0** (file `LICENSE`), the same licence as Ultralytics YOLO, which it uses.
+  The data and pictures above keep their own licences.
 
 ## Team
 
@@ -539,11 +541,13 @@ Okutama + SARD (Roboflow, CC BY 4.0) + увеличенные вырезки SAR
   Actor042, Actor099 и кусок Actor035 (31 с); в git не хранятся.
 * Модели YOLO — Ultralytics (AGPL-3.0).
 * Большие данные и результаты (`drone videos/`, `okutama_*`, `results*/`, `runs/`) в git не хранятся.
+* Код QyranEye — под лицензией **AGPL-3.0** (файл `LICENSE`), как и Ultralytics YOLO, на котором он работает.
+  Данные и картинки из списка выше — под своими лицензиями.
 
 ## Онлайн-демо (для жюри)
 
-* Сайт: https://conrad-qyran.pages.dev (позже https://qyraneye.space) — примеры и проверка своего видео.
-* Обработка: https://zhangir954--qyraneye-ui.us-east.modal.run — тот же конвейер на облачном CPU (Modal,
+* Сайт: https://conrad-qyran.pages.dev (позже https://qyraneye.space) — примеры обработанных видео.
+* Проверить своё видео: https://zhangir954--qyraneye-ui.us-east.modal.run — тот же конвейер на облачном CPU (Modal,
   бесплатные кредиты), видео до 30 с, 1–5 минут; после 10 минут без посетителей засыпает (~30 с на пробуждение).
 * Файлы: `demo/app.py` (Gradio, тот же `video_pipeline.py` + `fall_logic.py`), `demo/modal_app.py` (облако),
   `demo/make_examples.py` (готовые примеры), `demo/site/` (страница для Cloudflare Pages; видео примеров в git не хранятся).
