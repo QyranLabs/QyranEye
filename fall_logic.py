@@ -36,7 +36,8 @@
                 и не перемещается быстрее still_speed_max)--> FALL (красный, событие в CSV)
        FALL? --(через lying_alarm_s: лежал мало или перемещается)--> отмена (UP или LYING)
        FALL?/FALL/LYING --(стоит recover_s подряд)----> UP
-       LYING/FALL? --(видели лежащим и неподвижным still_check_s)--> сигнал CHECK оператору (не тревога, отдельный CSV):
+       LYING --(видели лежащим и неподвижным lying_check_s, 8 с)--> сигнал CHECK оператору (лёг сам — быстро или медленно)
+       FALL? --(видели лежащим и неподвижным still_check_s)--> сигнал CHECK оператору (не тревога, отдельный CSV):
            человек мог упасть медленно или лечь и потерять сознание — пусть посмотрит человек
        FALL? --(still_check_s без решения: видели урывками)---------> CHECK (reason partly)
        FALL? --(лежал >= lost_seen_min_s и пропал дольше inherit_s, номер не перешёл)--> CHECK (reason lost)
@@ -456,19 +457,25 @@ class FallMonitor:
         <= still_speed_max (возраст номера не требуется: 10 с наблюдения и так длинные, а при частой
         смене номера сигнал не должен пропасть)."""
         c = self.cfg
-        n = getattr(c, "still_check_s", 0)
-        if not n:
+        n_fall = getattr(c, "still_check_s", 0) or 0
+        n_lie = getattr(c, "lying_check_s", 0) or n_fall   # LYING (лёг сам, медленно или быстро) — своё время
+        n_win = max(n_fall, n_lie)
+        if not n_win:
             return
         tr.still.append((t, tr.zone, tr.speed))
-        while t - tr.still[0][0] > n:
+        while t - tr.still[0][0] > n_win:
             tr.still.popleft()
         if tr.state in (UNKNOWN, UPRIGHT):
             tr.checked = False                          # встал — следующий раз снова можно сигналить
             return
-        if tr.checked or tr.state not in (LYING, FALLING) or tr.zone != DOWN or t - tr.still[0][0] < 0.95 * n:
+        n = n_lie if tr.state == LYING else n_fall
+        if not n or tr.checked or tr.state not in (LYING, FALLING) or tr.zone != DOWN:
             return
-        down = sum(z == DOWN for _, z, _ in tr.still)
-        speeds = [v for _, _, v in tr.still if v is not None]
+        recent = [x for x in tr.still if t - x[0] <= n]
+        if t - recent[0][0] < 0.95 * n:
+            return
+        down = sum(z == DOWN for _, z, _ in recent)
+        speeds = [v for _, _, v in recent if v is not None]
         if down >= c.alarm_down_share * n * self.analysis_fps and len(speeds) >= 3 \
                 and median(speeds) <= c.still_speed_max:
             self._add_check(tr, t, "still")

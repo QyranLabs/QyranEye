@@ -240,6 +240,15 @@ check_case("C7 споткнулся, встал, ушёл -> без CHECK",
 check_case("C8 упал, сразу пропал 2.5 с, новый номер -> только CHECK still (позже)",
            lambda t: None if 3.6 < t < 6.1 else (1 if t < 4 else 2, STAND if t < 3.3 else LIE, None), 1)
 
+# C1b: лёг медленно -> CHECK через lying_check_s (8 с), а не через still_check_s (10 с)
+m1b = FallMonitor(cfg_with(camera_view="oblique"), FPS)
+for i in range(int(25 * FPS)):
+    t = i / FPS
+    m1b.update(t, [(1, ob(ramp(t, 3, 3, 5, 85)), kpts_for(ramp(t, 3, 3, 5, 85)))])
+ok1b = len(m1b.checks) == 1 and m1b.checks[0]["check_s"] < 12 and len(m1b.events) == 0
+print(f"{'OK ' if ok1b else 'FAIL'} C1b лёг медленно -> CHECK раньше 10 с: {[(c['check_s'], c['reason']) for c in m1b.checks]}")
+if not ok1b: fails.append("C1b лёг медленно -> CHECK раньше 10 с")
+
 # C9: сверху упал (= быстро лёг), флаг nadir_fall_as_check (по умолчанию) -> вместо тревоги CHECK nadir; без флага — тревога (N1)
 m9 = FallMonitor(cfg_with(camera_view="nadir"), FPS)   # флаг из config.yaml (включён)
 for i in range(int(20 * FPS)):
