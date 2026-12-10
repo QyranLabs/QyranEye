@@ -18,6 +18,9 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
 - `config.yaml` — all thresholds. Default detector `yolo26s.pt`. Fine-tuned detector `runs/detect/det_zoom/weights/best.pt`
   is NOT switched on (finds more people, but no more falls and confuses lie-down with fall more often);
   test configs in `eval_results/det_ft/config_*.yaml` (assist variant = candidate).
+  Colab retrain (10 Dec 2026, `research/train_aerial_colab.py`: Okutama + SARD, split by video, T4, 37 epochs) →
+  `runs/detect/aerial_colab/weights/best.pt`: people found on Okutama test 94 % (base 80 %, det_zoom 93 %) — same as
+  det_zoom, so not switched on. Retrain only when new data exists (own footage with boxes, Archangel).
 - Outputs: `results/<name>_fall.mp4`, `_events.csv`, `_checks.csv` (box in source px, `src_w/src_h`).
   `tools/operator_page.py` → `results/operator.html` (operator screen); a copy with 2 clips is in `demo/operator/`.
 - `web/app.py` — Flask web demo (upload a video, see alarms); calls the same `process_video()`.
