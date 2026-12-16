@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>QyranEye — разметка видео</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#d9dde3; --ink:#1d232b; --muted:#5d6774; --acc:#1f6feb; --bad:#c62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 360px; gap:16px; padding:16px 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  video { width:100%; max-height:62vh; background:#000; border-radius:6px; display:block; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  button, select, input { font:inherit; }
+  button { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.main { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.on { background:#e8f0fe; border-color:var(--acc); }
+  .time { font: 600 20px ui-monospace, Menlo, monospace; min-width:110px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-top:10px; }
+  select, input[type=text], input[type=number] { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tbig { font: 600 16px ui-monospace, Menlo, monospace; }
+  .hint { font-size:13px; color:var(--muted); }
+  .warn { color:var(--bad); font-size:13px; min-height:18px; margin-top:6px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; }
+  th { color:var(--muted); font-weight:600; }
+  td.t { font-family: ui-monospace, Menlo, monospace; cursor:pointer; color:var(--acc); }
+  td input, td select { padding:3px 4px; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:12px; background:#fff; }
+  #list { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Разметка видео</h1>
+  <label style="margin:0">Видео:
+    <select id="vidSel" style="width:auto"></select>
+  </label>
+  <button id="openFile">Открыть другое видео…</button>
+  <input type="file" id="file" accept="video/*" hidden>
+  <span class="hint">Всё сохраняется само (в этом браузере). В конце нажмите «Скачать labels.csv».</span>
+</header>
+
+<main>
+  <section class="card">
+    <video id="v" controls preload="auto"></video>
+    <div class="row">
+      <span class="time" id="now">0.0 с</span>
+      <button data-seek="-5">−5 с</button>
+      <button data-seek="-1">−1 с</button>
+      <button data-seek="-0.2">−0.2</button>
+      <button id="play" class="main">▶ / ❚❚</button>
+      <button data-seek="0.2">+0.2</button>
+      <button data-seek="1">+1 с</button>
+      <button data-seek="5">+5 с</button>
+      <span style="width:12px"></span>
+      <span class="hint">Скорость:</span>
+      <button data-rate="0.5">×0.5</button>
+      <button data-rate="1" class="on">×1</button>
+      <button data-rate="2">×2</button>
+      <button data-rate="4">×4</button>
+    </div>
+    <p class="hint">Клавиши: <kbd>пробел</kbd> пауза, <kbd>←</kbd>/<kbd>→</kbd> ±1 с, <kbd>,</kbd>/<kbd>.</kbd> ±0.2 с,
+      <kbd>S</kbd> начало = сейчас, <kbd>E</kbd> конец = сейчас, <kbd>Enter</kbd> добавить строку.</p>
+  </section>
+
+  <section class="card">
+    <b>Новое действие</b>
+    <div class="pair">
+      <div><label>Начало (начал падать)</label>
+        <div class="tbig" id="sShow">—</div>
+        <button id="setS" style="margin-top:4px">Начало = сейчас (S)</button></div>
+      <div><label>Конец (начал вставать)</label>
+        <div class="tbig" id="eShow">—</div>
+        <button id="setE" style="margin-top:4px">Конец = сейчас (E)</button></div>
+    </div>
+    <label>Что произошло</label>
+    <select id="kind">
+      <option value="fall">fall — упал и лежит 7 с и дольше</option>
+      <option value="short_fall">short_fall — упал и сразу встал</option>
+      <option value="fast_lie">fast_lie — сам быстро лёг</option>
+      <option value="slow_lie">slow_lie — сам медленно лёг</option>
+      <option value="sit">sit — сел на землю</option>
+      <option value="squat">squat — присел на корточки</option>
+      <option value="pushups">pushups — отжимания</option>
+      <option value="yoga">yoga — упражнения на земле</option>
+      <option value="bag">bag — поднял что-то с земли</option>
+      <option value="walk">walk — просто ходит</option>
+      <option value="normal">normal — обычная съёмка без событий</option>
+    </select>
+    <div class="pair">
+      <div><label>Кто (буква)</label>
+        <select id="person"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+      <div><label>Высота дрона, м</label><input type="number" id="height" min="1" max="120" step="1" placeholder="напр. 10"></div>
+    </div>
+    <label>Как лёг относительно камеры</label>
+    <select id="dir">
+      <option value="">не знаю / не важно</option>
+      <option value="side">side — боком (поперёк кадра)</option>
+      <option value="along">along — вдоль (головой к камере или от неё)</option>
+      <option value="knees">knees — на колени, потом на землю</option>
+    </select>
+    <label>Заметка (по желанию)</label>
+    <input type="text" id="note" placeholder="напр. два человека в кадре, дрон двигался">
+    <div class="pair" style="margin-top:6px">
+      <div><label>Набор</label>
+        <select id="set"><option value="tune">tune — можно настраивать</option><option value="test">test — только итог</option></select></div>
+      <div><label>Съёмка</label>
+        <select id="view"><option value="oblique">oblique — под углом</option><option value="nadir">nadir — строго вниз</option></select></div>
+    </div>
+    <div class="warn" id="warn"></div>
+    <button class="main" id="add" style="width:100%;margin-top:6px">Добавить строку (Enter)</button>
+  </section>
+
+  <section class="card" id="list">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <b>Таблица (<span id="count">0</span> строк)</b>
+      <span>
+        <button id="dl" class="main">Скачать labels.csv</button>
+        <button id="copy">Скопировать текст</button>
+        <button id="load">Загрузить CSV…</button>
+        <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+        <button id="clear">Очистить всё</button>
+      </span>
+    </div>
+    <p class="hint">Нажмите на время в таблице — видео перейдёт туда. Ячейки можно править прямо в таблице.</p>
+    <table>
+      <thead><tr><th>video</th><th>set</th><th>person</th><th>view</th><th>height_m</th><th>kind</th>
+        <th>start_s</th><th>end_s</th><th>лежал, с</th><th>note</th><th></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const VIDEOS = ["FIMI0002.MP4", "FIMI0003.MP4"];      // fimi/videos/oblique/
+const DIR = "../fimi/videos/oblique/";
+const COLS = ["video","set","person","view","height_m","kind","start_s","end_s","note"];
+const KEY = "qyraneye_labels_v1";
+const $ = id => document.getElementById(id);
+const v = $("v");
+let rows = JSON.parse(localStorage.getItem(KEY) || "[]");
+let cur = { name: VIDEOS[0] }, S = null, E = null;
+
+function save() { localStorage.setItem(KEY, JSON.stringify(rows)); render(); }
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+
+// ---- video
+function loadVideo(name, url) {
+  cur.name = name; v.src = url; S = E = null; showSE();
+  if (![...$("vidSel").options].some(o => o.value === name)) $("vidSel").add(new Option(name, name));
+  $("vidSel").value = name;
+}
+VIDEOS.forEach(n => $("vidSel").add(new Option(n, n)));
+$("vidSel").onchange = e => loadVideo(e.target.value, DIR + e.target.value);
+$("openFile").onclick = () => $("file").click();
+$("file").onchange = e => { const f = e.target.files[0]; if (f) loadVideo(f.name, URL.createObjectURL(f)); };
+v.onerror = () => { $("warn").textContent = "Видео не открылось. Нажмите «Открыть другое видео…» и выберите файл вручную."; };
+loadVideo(VIDEOS[0], DIR + VIDEOS[0]);
+
+v.ontimeupdate = () => $("now").textContent = f1(v.currentTime) + " с";
+const seek = d => { v.currentTime = Math.max(0, Math.min(v.duration || 1e9, v.currentTime + d)); };
+document.querySelectorAll("[data-seek]").forEach(b => b.onclick = () => seek(+b.dataset.seek));
+document.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
+  v.playbackRate = +b.dataset.rate;
+  document.querySelectorAll("[data-rate]").forEach(x => x.classList.toggle("on", x === b));
+});
+const toggle = () => v.paused ? v.play() : v.pause();
+$("play").onclick = toggle;
+
+// ---- form
+function showSE() {
+  $("sShow").textContent = S == null ? "—" : f1(S) + " с";
+  $("eShow").textContent = E == null ? "—" : f1(E) + " с";
+  check();
+}
+function check() {
+  let w = "";
+  if (S != null && E != null && E <= S) w = "Конец должен быть позже начала.";
+  else if ($("kind").value === "fall" && S != null && E != null && E - S < 7)
+    w = `Лежал ${f1(E - S)} с — меньше 7 с. Если быстро встал, выберите short_fall.`;
+  $("warn").textContent = w;
+  return !w.startsWith("Конец");
+}
+$("setS").onclick = () => { S = v.currentTime; showSE(); };
+$("setE").onclick = () => { E = v.currentTime; showSE(); };
+$("kind").onchange = check;
+for (const id of ["person","height","set","view"]) {
+  const el = $(id), k = "qy_form_" + id;
+  if (localStorage.getItem(k)) el.value = localStorage.getItem(k);
+  el.onchange = () => localStorage.setItem(k, el.value);
+}
+function add() {
+  if (S == null || E == null) { $("warn").textContent = "Отметьте начало и конец."; return; }
+  if (!check()) return;
+  const note = [$("dir").value, $("note").value.trim()].filter(Boolean).join(" ");
+  rows.push({ video: cur.name, set: $("set").value, person: $("person").value, view: $("view").value,
+              height_m: $("height").value, kind: $("kind").value, start_s: f1(S), end_s: f1(E), note });
+  rows.sort((a, b) => a.video.localeCompare(b.video) || a.start_s - b.start_s);
+  S = E = null; $("note").value = ""; showSE(); save();
+}
+$("add").onclick = add;
+
+// ---- table
+const KINDS = [...$("kind").options].map(o => o.value);
+function render() {
+  $("count").textContent = rows.length;
+  const tb = $("tb"); tb.innerHTML = "";
+  rows.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    const cell = (k, el) => { const td = document.createElement("td"); td.appendChild(el); tr.appendChild(td); return td; };
+    const inp = (k, w) => { const e = document.createElement("input"); e.type = "text"; e.value = r[k] ?? ""; e.style.width = w;
+      e.onchange = () => { r[k] = e.value.trim(); save(); }; return e; };
+    const sel = (k, opts) => { const e = document.createElement("select"); opts.forEach(o => e.add(new Option(o, o)));
+      e.value = r[k]; e.onchange = () => { r[k] = e.value; save(); }; return e; };
+    cell("video", document.createTextNode(r.video));
+    cell("set", sel("set", ["tune","test"]));
+    cell("person", inp("person", "40px"));
+    cell("view", sel("view", ["oblique","nadir"]));
+    cell("height_m", inp("height_m", "50px"));
+    cell("kind", sel("kind", KINDS));
+    for (const k of ["start_s","end_s"]) {
+      const td = cell(k, inp(k, "60px"));
+      td.querySelector("input").ondblclick = null;
+      const go = document.createElement("span"); go.textContent = " ▶"; go.title = "перейти";
+      go.style.cssText = "cursor:pointer;color:var(--acc)";
+      go.onclick = () => { if (cur.name !== r.video && VIDEOS.includes(r.video)) loadVideo(r.video, DIR + r.video);
+        const t = +r[k]; v.addEventListener("loadedmetadata", () => v.currentTime = t, { once: true }); v.currentTime = t; };
+      td.appendChild(go);
+    }
+    const dur = (+r.end_s) - (+r.start_s);
+    const d = cell("dur", document.createTextNode(isFinite(dur) ? f1(dur) : ""));
+    if (r.kind === "fall" && dur < 7) d.style.color = "var(--bad)";
+    cell("note", inp("note", "180px"));
+    const x = document.createElement("button"); x.textContent = "✕"; x.title = "удалить строку";
+    x.onclick = () => { if (confirm("Удалить строку?")) { rows.splice(i, 1); save(); } };
+    cell("del", x);
+    tb.appendChild(tr);
+  });
+}
+const esc = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+const toCSV = () => [COLS.join(","), ...rows.map(r => COLS.map(c => esc(String(r[c] ?? ""))).join(","))].join("\n") + "\n";
+$("dl").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([toCSV()], { type: "text/csv" }));
+  a.download = "labels.csv"; a.click();
+};
+$("copy").onclick = () => navigator.clipboard.writeText(toCSV()).then(() => alert("Скопировано."));
+$("clear").onclick = () => { if (confirm("Удалить ВСЕ строки? Сначала скачайте CSV.")) { rows = []; save(); } };
+$("load").onclick = () => $("csvFile").click();
+$("csvFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const lines = (await f.text()).trim().split(/\r?\n/);
+  const head = lines.shift().split(",");
+  const parsed = lines.filter(Boolean).map(l => {
+    const vals = []; let q = false, s = "";
+    for (const ch of l) { if (ch === '"') q = !q; else if (ch === "," && !q) { vals.push(s); s = ""; } else s += ch; }
+    vals.push(s);
+    return Object.fromEntries(head.map((h, i) => [h, vals[i] ?? ""]));
+  });
+  if (rows.length && !confirm(`Заменить ${rows.length} строк на ${parsed.length} из файла?`)) return;
+  rows = parsed; save();
+};
+
+// ---- keys
+document.addEventListener("keydown", e => {
+  if (["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName) && e.key !== "Enter") return;
+  const k = e.key;
+  if (k === " ") { e.preventDefault(); toggle(); }
+  else if (k === "ArrowLeft") { e.preventDefault(); seek(-1); }
+  else if (k === "ArrowRight") { e.preventDefault(); seek(1); }
+  else if (k === ",") seek(-0.2);
+  else if (k === ".") seek(0.2);
+  else if (k === "s" || k === "S" || k === "ы" || k === "Ы") $("setS").click();
+  else if (k === "e" || k === "E" || k === "у" || k === "У") $("setE").click();
+  else if (k === "Enter") { e.preventDefault(); add(); }
+});
+render();
+</script>
+</body>
+</html>
