@@ -2,7 +2,8 @@
 
 QyranEye watches drone video and raises an alarm when a person falls and stays down, so rescuers check that spot
 first. The system only points to candidates: a person always makes the final decision. Student project of team
-QyranLabs for INFOMATRIX-ASIA 2027, section "AI Solutions". Status: working prototype.
+QyranLabs for the Conrad Challenge 2026–2027 (Innovation Stage) and INFOMATRIX-ASIA 2027, section "AI Solutions".
+Status: working prototype.
 
 ## The problem
 
@@ -18,7 +19,7 @@ video (1080p) ─► YOLO26s: find people
   ─► posture in each frame: box shape; body keypoints from YOLO26n-pose on an enlarged crop
      (people ≥ 80 px, tilted view); optional: our own posture classifier pose_cls.pt; 0.5 s smoothing
   ─► fall_logic.py: fast drop (shoulders ≥ 1.2 body heights/s) → FALL? → lies still 4 s → FALL alarm
-                    lies still 10 s without a fall → CHECK for the operator
+                    lay down and lies still 8 s without an alarm → CHECK for the operator
   ─► video with boxes + CSV files
 ```
 
@@ -28,7 +29,7 @@ video (1080p) ─► YOLO26s: find people
 | FALL? | went down fast, waiting 4 s | yellow |
 | **FALL** | after FALL?, lay still for 4 s | red; row in `<name>_events.csv` |
 | LYING | lying, but no fall was seen (lay down slowly or was already lying) | blue |
-| LYING + CHECK | lying still for 10 s with no alarm (slow fall? lost consciousness?) | blue + CHECK; row in `<name>_checks.csv` |
+| LYING + CHECK | lying still for 8 s after lying down, with no alarm (slow fall? lost consciousness?) | blue + CHECK; row in `<name>_checks.csv` |
 
 Without keypoints, a fast drop means the box turns from standing to lying shape in under 0.75 s. Before a FALL alarm
 the system checks that the person was really seen lying (at least 70 % of all frames of those 4 s) and does not move.
@@ -65,7 +66,7 @@ On Apple Silicon both tools use the GPU (`device: mps` in `config.yaml`); on oth
 
 **Online demo** (no installation): https://zhangir954--qyraneye-ui.us-east.modal.run, the Gradio app `demo/app.py`
 deployed on Modal by `demo/modal_app.py` (free cloud CPU). Videos up to 30 s, about 1–5 minutes each. After 10 minutes
-without visitors it sleeps (about 30–60 s to wake up). Project page (in Russian): https://conrad-qyran.pages.dev.
+without visitors it sleeps (about 30–60 s to wake up). Project website (English): https://qyraneye.space.
 
 ## Dependencies
 
@@ -79,8 +80,8 @@ without visitors it sleeps (about 30–60 s to wake up). Project page (in Russia
 ## How we test it
 
 - `tests/test_fall_logic.py`: synthetic scenarios for the fall logic (fall, slow lying down, fall and get up, ID
-  change, bag nearby, drone drift, box at the frame edge, and more); no video, runs in seconds. Now: 60 scenarios,
-  58 pass. The two failing ones are known limits: N4 (from straight above, a very wide step looks like lying) and
+  change, bag nearby, drone drift, box at the frame edge, and more); no video, runs in seconds. Now: 61 scenarios,
+  59 pass. The two failing ones are known limits: N4 (from straight above, a very wide step looks like lying) and
   SIT3 (sitting with legs out, no keypoints, looks like a fall).
 - `eval/report.py --md docs/report.md`: all main numbers in one command, by replaying recorded inputs of the fall
   logic (`eval_results/`, made by `eval/record_inputs.py`, not in git).
@@ -121,7 +122,7 @@ looks like a fall.
 - `tests/`: synthetic scenario tests of the fall logic.
 - `tools/`: Okutama labels and clips, training crops, training the posture classifier and the detector.
 - `docs/`: last report, pitch facts, filming plan, data split, legal notes, Infomatrix documentation, a review paper.
-- `site/`: project website (static page in Russian, Cloudflare Pages).
+- `site/`: English project website (https://qyraneye.space, Cloudflare Pages).
 - `fimi/`: `labels.csv`, the label template for our own filming with a FIMI X8 SE drone (videos are not in git).
 
 ## Data and licences

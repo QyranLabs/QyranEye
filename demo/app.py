@@ -151,11 +151,14 @@ for 4 seconds. A human operator then checks the alarm — the system finds candi
 **How:** person detector (YOLO26s) → tracking with drone-motion correction → body posture
 (box shape; for people ≥ 80 px and a tilted camera, body keypoints on an enlarged crop) → speed of the
 shoulders relative to the ankles (fast = fall, slow = lay down) → wait 4 s, check the person was really seen
-lying and not moving → **alarm**. Lying still for 10 s without an alarm → **CHECK** for the operator.
+lying and not moving → **alarm**. Lay down and lies still for 8 s without an alarm → **CHECK** for the operator.
 
 ### Honest limits (prototype)
-- Tested on public datasets (Okutama-Action, NOMAD, MOD20) and **one** real fall video; our own drone filming
-  (FIMI X8 SE, 5–20 m) is planned next. No accuracy claim for real falls yet.
+- Tested on public datasets (Okutama-Action, NOMAD, MOD20). The fall alarms we show come from **two** real videos,
+  neither filmed from a drone: a stock clip in snow (camera near the ground; example 1 here) and a parking-lot clip
+  from the CHAD dataset (fixed camera; on our website). No real fall filmed from a drone has given an alarm yet.
+  No accuracy claim for real falls yet.
+- First test flight with our FIMI X8 SE on 14–15 Dec 2026: 4 staged falls, 0 FALL alarms; main filming next.
 - Lying down quickly on purpose looks like a fall. People hidden in grass, very small people (< 80 px) and the
   straight-down view are the weakest cases. Tell the system the camera view — a wrong view causes errors.
 - This free demo runs on a cloud CPU: max 30 s per video, about 1–5 minutes. Uploaded videos are processed in a

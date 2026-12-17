@@ -29,7 +29,7 @@ spot first instead of watching hours of footage. A person always makes the final
 ## Measured results (say "development results")
 | What | Result |
 |---|---|
-| People found by the detector, 11 test videos (Okutama-Action drone dataset) | 86 % |
+| People found by the system, 11 test videos (Okutama-Action drone dataset) | 86 % |
 | Correct status for people found (standing vs lying) | 87 % |
 | False alarms on public drone videos checked (11 + 7 Okutama, 3 NOMAD, 55 MOD20 clips) | **0** |
 | Real fall in the snow video | alarm 4 s after the fall (21.0 s) |
@@ -39,7 +39,9 @@ spot first instead of watching hours of footage. A person always makes the final
 | Detector alone, Okutama test frames it never saw (~2000 people) | standard YOLO26s finds 80 %; after our retraining on drone data 94 % |
 
 ## Honest limits (put at least the first two on a slide)
-- **Only one real fall video so far** — public drone datasets contain no falls. No accuracy claim for real falls yet.
+- **The fall alarms we show come from two real videos, neither filmed from a drone:** a stock clip in snow (camera
+  near the ground) and a parking-lot clip from the CHAD dataset (fixed camera). No real fall filmed from a drone has
+  given an alarm yet; public drone datasets contain no falls. No accuracy claim for real falls yet.
 - These are development numbers: the same videos were used to build the system.
 - Hard cases: very small people (< 80 px, high altitude), straight-down camera, people hidden in grass, and a person
   lying along the camera's line of sight at 45° (their box looks like a standing person's).

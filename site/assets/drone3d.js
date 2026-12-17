@@ -171,7 +171,7 @@ loadGLB('assets/3d/anafi_parrot.gltf.json').then(m => {
     const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'), dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     dot.setAttribute('r', 3.5); svg.appendChild(ln); svg.appendChild(dot); labels.push({ n, loc, el, ln, dot, k }); };
   const EN = document.documentElement.lang === 'en';
-  mk(camN, EN ? '4K camera' : 'Камера 4K', 'cam'); mk(gim, EN ? 'Gimbal · 45–60°' : 'Подвес · 45–60°', 'gimbal'); mk(props[0], EN ? 'Props ×4' : 'Винты ×4', 'props'); mk(body, EN ? 'Body · only films' : 'Корпус · только снимает', 'body');
+  mk(camN, EN ? '4K camera' : 'Камера 4K', 'cam'); mk(gim, EN ? 'Gimbal · 30–60°' : 'Подвес · 30–60°', 'gimbal'); mk(props[0], EN ? 'Props ×4' : 'Винты ×4', 'props'); mk(body, EN ? 'Body · only films' : 'Корпус · только снимает', 'body');
   ready = true; document.body.classList.add('has3d'); cv.classList.add('on');
 }).catch(() => {});
 

@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QyranEye — a golden eagle’s eye over the crowd</title>
-<meta name="claude:search" content="Landing page of the QyranEye startup: AI finds people in drone footage who have fallen and are not getting up. Dark site with a neon-lime accent, real drone footage with detection boxes, a scroll-driven fall-logic animation, video cases, evaluation numbers and unit economics.">
+<title>QyranEye — AI that finds people who fell in drone video</title>
 
-<meta name="description" content="QyranEye by QyranLabs: AI finds people in drone footage who have fallen and are not getting up. Local, no cloud, no face recognition.">
+<meta name="description" content="QyranEye by QyranLabs: AI finds people in drone footage who have fallen and are not getting up. Runs offline on a laptop, no face recognition, a human makes the call.">
+<link rel="canonical" href="https://qyraneye.space/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://qyraneye.space/">
+<meta property="og:title" content="QyranEye — AI that finds people who fell in drone video">
+<meta property="og:description" content="QyranEye by QyranLabs finds people who fell and aren’t getting up in recorded drone video. Runs offline on a laptop; a human makes the call.">
+<meta property="og:image" content="https://qyraneye.space/assets/video/hero_plaza.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#22261c">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230b0c0b'/%3E%3Cg fill='%23d4ff3f' fill-rule='evenodd'%3E%3Cpath d='M132.39 447.67C115.72 378.22 129.61 306 187.94 272.67 221.28 254.61 274.06 250.44 318.5 250.44 376.83 250.44 412.94 292.11 410.17 350.44 408.78 369.89 400.44 386.56 387.94 400.44 385.17 372.67 371.28 356 346.28 350.44L307.39 353.22C287.94 383.78 279.61 414.33 282.39 447.67L257.39 425.44 235.17 453.22 210.17 428.22 185.17 456 160.17 431Z'/%3E%3Cpath d='M71.28 278.22C162.94 169.89 282.39 94.89 440.72 56 324.06 114.33 224.06 192.11 146.28 272.67Z'/%3E%3Cpath d='M174.06 250.44C240.72 189.33 329.61 144.89 440.72 122.67 357.39 161.56 287.94 206 237.94 244.89Z'/%3E%3Cpath d='M293.5 236.56C337.94 208.78 385.17 192.11 440.72 186.56 399.06 206 368.5 225.44 349.06 242.11Z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +22,7 @@
 :root{
   --bg:#22261c; --bg2:rgba(237,237,230,.025); --panel:#2a2f23; --line:rgba(237,237,230,.12); --line2:rgba(237,237,230,.22);
   --fg:#edede6; --mute:#9a9d95; --dim:#5f625b;
-  --lime:#d4ff3f; --red:#ff3b2f; --amber:#ffc233; --blue:#4c8dff; --green:#3ddc84;
+  --lime:#d4ff3f; --red:#ff3b2f; --amber:#ffc233; --blue:#4c8dff; --green:#3ddc84; --orange:#ffa500;
   --display:'Mona Sans','Inter Tight',system-ui,sans-serif;--serif:'Fraunces',Georgia,serif; --body:'Mona Sans','Inter Tight',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
 }
@@ -323,6 +330,7 @@ body.has3d #droneImg,body.has3d .drone-stage .callout{visibility:hidden}
 .wcam .st.calm{background:rgba(10,11,10,.78);color:var(--blue);border:1px solid rgba(76,141,255,.7)}
 .wcam .st.watch{background:rgba(10,11,10,.78);color:var(--lime);border:1px solid rgba(212,255,63,.6)}
 .wcam .tc{position:absolute;right:10px;bottom:10px;z-index:2;font-size:10px;color:#e9eae3;text-shadow:0 1px 2px #000}
+.wcam:hover .tc{opacity:0}
 .wcam figcaption{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:34px 12px 10px;background:linear-gradient(transparent,rgba(5,6,5,.92));display:flex;justify-content:space-between;align-items:flex-end;gap:10px;font-size:13px;line-height:1.35;color:#dfe0d8;opacity:0;transform:translateY(8px);transition:.35s var(--ease)}
 .wcam figcaption em{font-style:normal;color:var(--dim);font-size:10px;white-space:nowrap}
 .wcam:hover figcaption{opacity:1;transform:none}
@@ -479,8 +487,9 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
 .wordmark{font-family:var(--display);font-weight:800;font-size:clamp(48px,17vw,232px);line-height:.8;letter-spacing:-.07em;text-transform:uppercase;margin-top:80px;white-space:nowrap;color:var(--fg);user-select:none;transform:translateX(-.04em)}
 .wordmark em{letter-spacing:-.02em}
 .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:28px 0 32px;border-top:1px solid var(--line);margin-top:28px;color:var(--mute);font-size:14px}
-.foot .lic{max-width:760px;font-size:12.5px;color:var(--dim);line-height:1.6}
+.foot .lic{max-width:760px;font-size:13.5px;color:var(--mute);line-height:1.6}
 </style>
+<noscript><style>#loader{display:none}body.loading{overflow:auto}.reveal,.fade-up{opacity:1;transform:none}.hero h1 .ln>span{transform:none}.st-list li,.part,.mvsteps li{opacity:1}.mvcard{opacity:1;transform:none}</style></noscript>
 </head>
 <body class="loading">
 <div class="grain"></div><canvas id="topo" aria-hidden="true"></canvas>
@@ -513,7 +522,7 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
     QyranEye <small>by QyranLabs</small>
   </a>
   <div class="navlinks">
-    <a href="#problem">Why</a><a href="#states">Logic</a><a href="#pipeline">AI</a><a href="#drone">Drone</a><a href="#cases">Cases</a><a href="#results">Numbers</a><a href="#team">Team</a>
+    <a href="#problem">Why</a><a href="#states">Logic</a><a href="#pipeline">AI</a><a href="#drone">Drone</a><a href="#cases">Cases</a><a href="#results">Numbers</a><a href="#team">Story</a>
   </div>
   <div class="navr"><a class="btn magnet" href="https://zhangir954--qyraneye-ui.us-east.modal.run/" target="_blank" rel="noopener">Try it <span class="arr">↗</span></a></div>
 </nav>
@@ -521,24 +530,23 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
 <!-- ================= HERO ================= -->
 <canvas id="drone3d" aria-hidden="true"></canvas><div id="d3lab" aria-hidden="true"><svg></svg></div>
 <header class="hero" id="top">
-  <div id="hvs" role="img" aria-label="Real QyranEye runs: drone footage over a park, a plaza and a beach, the system draws a box around every person">
-    <video class="hv on" src="assets/video/hero_crowd.mp4" poster="assets/video/hero_crowd.jpg" autoplay muted loop playsinline preload="auto" data-place="DRONE OVER A PARK" data-view="OBLIQUE"></video>
-    <video class="hv" src="assets/video/hero_plaza.mp4" poster="assets/video/hero_plaza.jpg" muted loop playsinline preload="auto" data-place="DRONE OVER A PLAZA" data-view="OBLIQUE"></video>
+  <div id="hvs" role="img" aria-label="Real QyranEye runs: drone footage over a plaza and a beach, the system draws a box around each person it finds">
+    <video class="hv on" src="assets/video/hero_plaza.mp4" poster="assets/video/hero_plaza.jpg" autoplay muted loop playsinline preload="auto" data-place="DRONE OVER A PLAZA" data-view="OBLIQUE"></video>
     <video class="hv" src="assets/video/hero_beach.mp4" poster="assets/video/hero_beach.jpg" muted loop playsinline preload="auto" data-place="DRONE OVER A BEACH" data-view="NADIR"></video>
   </div>
   <div class="vign"></div>
   <div class="hud mono">
     <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
-    <div class="row r1"><span class="rec">REC</span><span id="hudPlace">DRONE OVER A PARK</span><span id="hudView">VIEW OBLIQUE</span><span id="hudT">T 00:00.0</span></div>
-    <div class="row r2"><span class="hseg" id="hseg"><i><b></b></i><i><b></b></i><i><b></b></i></span><span>REAL QYRANEYE RUN</span><span style="color:var(--dim)">VIDEO: PEXELS</span></div>
+    <div class="row r1"><span class="rec">REC</span><span id="hudPlace">DRONE OVER A PLAZA</span><span id="hudView">VIEW OBLIQUE</span><span id="hudT">T 00:00.0</span></div>
+    <div class="row r2"><span class="hseg" id="hseg"><i><b></b></i><i><b></b></i></span><span>REAL QYRANEYE RUN</span><span style="color:var(--dim)">VIDEO: PEXELS</span></div>
   </div>
   <div class="hero-copy">
     <h1><span class="ln"><span>Qyran<em>Eye</em></span></span></h1>
     <div class="hero-sub">
       <div class="fade-up">
-        <p>A golden eagle’s eye over the crowd. AI watches drone footage and finds people who <em>fell and aren’t getting up</em>, before it’s too late.</p>
+        <p>A golden eagle’s eye in the sky. AI watches drone footage and finds people who <em>fell and aren’t getting up</em>, so the operator knows where to look first.</p>
         <div class="legend mono">
-          <span style="color:var(--green)"><i></i>UP</span><span style="color:var(--amber)"><i></i>FALL?</span><span style="color:var(--red)"><i></i>FALL</span><span style="color:var(--blue)"><i></i>LYING</span>
+          <span style="color:var(--green)"><i></i>UP</span><span style="color:var(--amber)"><i></i>FALL?</span><span style="color:var(--red)"><i></i>FALL</span><span style="color:var(--blue)"><i></i>LYING</span><span style="color:var(--orange)"><i></i>CHECK</span>
         </div>
       </div>
       <div class="ctas fade-up">
@@ -550,8 +558,8 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
 </header>
 
 <div class="marquee" aria-hidden="true"><div class="track">
-  <span>0 false FALL alarms on Okutama</span><span>Local, no cloud</span><span>No face recognition</span><span>Fell ≠ lay down</span><span>Any drone with a camera</span><span>Venture Startup Battle 2026</span>
-  <span>0 false FALL alarms on Okutama</span><span>Local, no cloud</span><span>No face recognition</span><span>Fell ≠ lay down</span><span>Any drone with a camera</span><span>Venture Startup Battle 2026</span>
+  <span>0 false alarms on 76 public drone clips</span><span>Runs offline on a laptop</span><span>No face recognition</span><span>A human makes the call</span><span>No special drone needed</span><span>Conrad Challenge 2026–27 · Innovation Stage</span><span>Presented at Venture Startup Battle 2026</span>
+  <span>0 false alarms on 76 public drone clips</span><span>Runs offline on a laptop</span><span>No face recognition</span><span>A human makes the call</span><span>No special drone needed</span><span>Conrad Challenge 2026–27 · Innovation Stage</span><span>Presented at Venture Startup Battle 2026</span>
 </div></div>
 
 <!-- ================= PROBLEM ================= -->
@@ -572,13 +580,13 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
   <div class="stick">
     <div>
       <div class="eyebrow mono">02 · Fall logic</div>
-      <h2 class="h2">A fall → <em>alarm.</em><br><span class="mute">Lay down → silence.</span></h2>
+      <h2 class="h2">A fall → <em>alarm.</em><br><span class="mute">Lying still → check.</span></h2>
       <ul class="st-list" id="stList">
         <li data-s="0" style="color:var(--green)"><span class="tag">UP</span><div><b>Standing or walking</b><span>The system tracks everyone, each person gets an ID.</span></div></li>
         <li data-s="1" style="color:var(--amber)"><span class="tag">FALL?</span><div><b>Suddenly on the ground</b><span>Shoulders moved toward the feet faster than 1.2 body heights per second. Wait 4 s.</span></div></li>
         <li data-s="2" style="color:var(--red)"><span class="tag">FALL</span><div><b>Fell and isn’t getting up</b><span>Lying still for 4 s. Alarm and a card for the operator.</span></div></li>
-        <li data-s="3" style="color:var(--blue)"><span class="tag">LYING</span><div><b>Lay down calmly</b><span>A slow transition. That’s resting, not a fall. No alarm.</span></div></li>
-        <li data-s="4" style="color:var(--blue)"><span class="tag">CHECK</span><div><b>Lying still for 10 s</b><span>No fall was seen, but worth a check. A human decides.</span></div></li>
+        <li data-s="3" style="color:var(--blue)"><span class="tag">LYING</span><div><b>Lay down slowly</b><span>Maybe resting, maybe a slow collapse. No alarm; after 8 s without moving → CHECK.</span></div></li>
+        <li data-s="4" style="color:var(--orange)"><span class="tag">CHECK</span><div><b>Lying still for 8 s</b><span>Lay down and hasn’t moved for 8 s, with no FALL alarm. Not an alarm: a human decides.</span></div></li>
       </ul>
       <div class="stprog" id="stProg"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
     </div>
@@ -631,8 +639,8 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
       <p class="lead" style="max-width:380px">Every alarm can be explained: when they fell, how fast, how long they lay there. No black box.</p>
     </div>
     <div class="rail" id="rail">
-      <div class="step"><span class="own">input</span><div class="n">01</div><div><h3 class="h3">Drone footage</h3><p>4K from 5–20 m, camera tilted or straight down. Downscaled to 1080p.</p></div></div>
-      <div class="step"><span class="own">YOLO26s</span><div class="n">02</div><div><h3 class="h3">Finding people</h3><p>The detector finds every person in the frame, even tiny ones seen from above.</p></div></div>
+      <div class="step"><span class="own">input</span><div class="n">01</div><div><h3 class="h3">Drone footage</h3><p>4K from 5–20 m, camera tilted 30–60° (best) or straight down (CHECK hints only). Downscaled to 1080p.</p></div></div>
+      <div class="step"><span class="own">YOLO26s</span><div class="n">02</div><div><h3 class="h3">Finding people</h3><p>The detector looks for people in every second frame (15 times a second in 30 fps video). On 11 Okutama-Action clips QyranEye found 86% of the people (the detector alone: 80%); tiny people and a straight-down view are harder.</p></div></div>
       <div class="step"><span class="own ours">ours + BoT-SORT</span><div class="n">03</div><div><h3 class="h3">An ID for everyone</h3><p>The tracker follows each person frame to frame, compensating for the drone’s own motion.</p></div></div>
       <div class="step"><span class="own ours">ours</span><div class="n">04</div><div><h3 class="h3">Viewpoint</h3><p>At an angle, a standing person is a tall narrow box. From above, a compact blob. Different rules.</p></div></div>
       <div class="step"><span class="own ours">ours + YOLO26n-pose</span><div class="n">05</div><div><h3 class="h3">Body keypoints</h3><p>Shoulders, hips, ankles for people larger than 80 px. That’s how “crouching” differs from “lying”.</p></div></div>
@@ -657,24 +665,24 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
     <div>
       <div class="eyebrow mono reveal">04 · Our drone</div>
       <h2 class="h2 reveal d1">The drone is just an <em>eye</em> in the sky.</h2>
-      <p class="lead reveal d2" style="margin-top:24px">We test on a FIMI X8 SE, but QyranEye isn’t tied to a model: any drone footage works. All analysis runs on the operator’s laptop, without internet.</p>
+      <p class="lead reveal d2" style="margin-top:24px">We test on a FIMI X8 SE, but QyranEye isn’t tied to one model: the drone only films, ideally with the camera tilted 30–60°. All analysis runs on the operator’s laptop, without internet.</p>
       <div class="views reveal d3" id="views">
-        <button class="on" data-v="oblique"><b>Oblique</b><span>45–60°, body keypoints visible</span></button>
-        <button data-v="nadir"><b>Straight down</b><span>nadir, the whole field in view</span></button>
+        <button class="on" data-v="oblique"><b>Tilted · best</b><span>30–60°, body keypoints visible, FALL alarms</span></button>
+        <button data-v="nadir"><b>Straight down</b><span>only CHECK hints: from above, a fall looks like lying down, and fewer people are found (Okutama: 62% vs 89% tilted)</span></button>
       </div>
       <div class="specs reveal d3">
         <div><div class="k mono">Flight altitude</div><div class="v">5–20 m</div></div>
         <div><div class="k mono">Video</div><div class="v">4K → 1080p</div></div>
-        <div><div class="k mono">Processing</div><div class="v">≈1.4× length</div></div>
+        <div><div class="k mono">Processing</div><div class="v">≈1.5–3× length</div></div>
         <div><div class="k mono">Runs on</div><div class="v">MacBook, offline</div></div>
       </div>
       <div class="parts" id="parts">
         <div class="eyebrow mono" style="margin-bottom:0">Taking the drone apart</div>
-        <div class="part" data-p="cam"><span class="mono">01 · Camera</span><h3 class="h3">4K camera</h3><p>Records 4K video. QyranEye downscales it to 1080p and looks for people in every frame.</p></div>
-        <div class="part" data-p="gimbal"><span class="mono">02 · Gimbal</span><h3 class="h3">The gimbal holds the angle</h3><p>The camera looks down at 45–60°. Arms, legs and body tilt stay visible, and from them the system tells whether a person is standing or lying.</p></div>
+        <div class="part" data-p="cam"><span class="mono">01 · Camera</span><h3 class="h3">4K camera</h3><p>Records 4K video. QyranEye downscales it to 1080p and looks for people in every second frame.</p></div>
+        <div class="part" data-p="gimbal"><span class="mono">02 · Gimbal</span><h3 class="h3">The gimbal holds the angle</h3><p>The camera looks down at 30–60°. Arms, legs and body tilt stay visible, and from them the system tells whether a person is standing or lying.</p></div>
         <div class="part" data-p="props"><span class="mono">03 · Props ×4</span><h3 class="h3">Altitude 5–20 m</h3><p>Lower, the drone bothers people. Higher, a person becomes too small in the frame and “sitting” is easily confused with “lying”.</p></div>
         <div class="part" data-p="body"><span class="mono">04 · Body</span><h3 class="h3">The drone only films</h3><p>Video is written to a memory card. The computing happens on the operator’s laptop, not the drone: offline, no internet.</p></div>
-        <p class="credit3d mono">3D illustration: Parrot ANAFI · model by Wilbruh, Sketchfab · CC BY-NC-ND 4.0</p>
+        <p class="credit3d mono">3D illustration: a Parrot ANAFI model, not our FIMI X8 SE · model by Wilbruh, Sketchfab · CC BY-NC-ND 4.0</p>
       </div>
     </div>
   </div>
@@ -685,62 +693,62 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
   <div class="wrap">
     <div class="eyebrow mono reveal">05 · The operator’s video wall</div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap">
-      <h2 class="h2 reveal d1">Nine cameras.<br><em>One</em> operator.</h2>
-      <p class="lead reveal d2" style="max-width:440px">These are all real QyranEye runs; the system draws the boxes itself. A tile turns red only where there really was an alarm. Click a camera to open it full size.</p>
+      <h2 class="h2 reveal d1">Nine videos.<br><em>One</em> operator.</h2>
+      <p class="lead reveal d2" style="max-width:440px">These are all real QyranEye runs on recorded video, played side by side; the system draws the boxes itself. A tile turns red only where there really was an alarm. Click a camera to open it full size.</p>
     </div>
-    <div class="wallbar mono reveal"><span class="live">LIVE</span><span>9 cameras</span><span>alarms now: <b id="wCount">0</b></span><span class="sp"></span><span id="wClock">--:--:--</span></div>
+    <div class="wallbar mono reveal"><span style="color:var(--lime)">▶ REPLAY</span><span>9 recorded runs</span><span>alarms: <b id="wCount">0</b></span></div>
     <div class="wall" id="wall">
       <figure class="wcam big" data-v="assets/wall/cam01.mp4" data-n="01" data-name="Parking lot" data-alarm="8.28" data-label="FALL · #2 · 12.3 S">
         <video muted playsinline preload="none" poster="assets/wall/cam01.jpg"></video>
-        <div class="hudc"><span class="id">CAM 01</span><span class="nm">Parking lot</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 01</span><span class="nm">Parking lot</span></div>
         <span class="st watch">WATCHING</span><span class="tc mono">00:00.0</span>
-        <figcaption><span>A person falls at 8.2 s and doesn’t get up. Alarm 4.1 s later.</span><em class="mono">CHAD</em></figcaption>
+        <figcaption><span>A person falls at 8.2 s and doesn’t get up. Alarm 4.1 s later.</span><em class="mono">CHAD · fixed camera</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam02.mp4" data-n="02" data-name="Snow · slope" data-alarm="9.04" data-label="FALL · 21.0 S">
         <video muted playsinline preload="none" poster="assets/wall/cam02.jpg"></video>
-        <div class="hudc"><span class="id">CAM 02</span><span class="nm">Snow · slope</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 02</span><span class="nm">Snow · slope</span></div>
         <span class="st watch">WATCHING</span><span class="tc mono">00:00.0</span>
         <figcaption><span>Collapses at second 17 and doesn’t get up. Alarm 4 s later.</span><em class="mono">Mixkit</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam03.mp4" data-n="03" data-name="Café">
         <video muted playsinline preload="none" poster="assets/wall/cam03.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 03</span><span class="nm">Café</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 03</span><span class="nm">Café</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
-        <figcaption><span>A person reclines in a chair. Not a fall.</span><em class="mono">CHAD</em></figcaption>
+        <figcaption><span>A person reclines in a chair. Not a fall.</span><em class="mono">CHAD · fixed camera</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam04.mp4" data-n="04" data-name="Drone · 10 m">
         <video muted playsinline preload="none" poster="assets/wall/cam04.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 04</span><span class="nm">Drone · 10 m</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 04</span><span class="nm">Drone · 10 m</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
         <figcaption><span>Slowly lies down in the grass: LYING, no alarm.</span><em class="mono">NOMAD</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam05.mp4" data-n="05" data-name="Beach · top-down">
         <video muted playsinline preload="none" poster="assets/wall/cam05.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 05</span><span class="nm">Beach · top-down</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 05</span><span class="nm">Beach · top-down</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
-        <figcaption><span>Dozens of people from above. No false alarms.</span><em class="mono">Pexels</em></figcaption>
+        <figcaption><span>Dozens of people, filmed straight down. From this angle QyranEye gives only CHECK hints, never FALL alarms.</span><em class="mono">Pexels</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam06.mp4" data-n="06" data-name="Parking lot · 2">
         <video muted playsinline preload="none" poster="assets/wall/cam06.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 06</span><span class="nm">Parking lot · 2</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 06</span><span class="nm">Parking lot · 2</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
-        <figcaption><span>A scuffle and running. No fall, no alarm.</span><em class="mono">CHAD</em></figcaption>
+        <figcaption><span>A scuffle and running. No fall, no alarm.</span><em class="mono">CHAD · fixed camera</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam07.mp4" data-n="07" data-name="Field · top-down">
         <video muted playsinline preload="none" poster="assets/wall/cam07.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 07</span><span class="nm">Field · top-down</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 07</span><span class="nm">Field · top-down</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
         <figcaption><span>A person lies resting. There was no fall.</span><em class="mono">Pexels</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam08.mp4" data-n="08" data-name="Plaza">
         <video muted playsinline preload="none" poster="assets/wall/cam08.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 08</span><span class="nm">Plaza</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 08</span><span class="nm">Plaza</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
         <figcaption><span>A crowd strolls across the plaza. Everyone is standing or walking.</span><em class="mono">Pexels</em></figcaption>
       </figure>
       <figure class="wcam" data-v="assets/wall/cam09.mp4" data-n="09" data-name="Sand · drone">
         <video muted playsinline preload="none" poster="assets/wall/cam09.jpg" loop></video>
-        <div class="hudc"><span class="id">CAM 09</span><span class="nm">Sand · drone</span><span class="rec">REC</span></div>
+        <div class="hudc"><span class="id">CAM 09</span><span class="nm">Sand · drone</span></div>
         <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
         <figcaption><span>Walks, then lies down on the sand. No alarm.</span><em class="mono">NOMAD</em></figcaption>
       </figure>
@@ -752,7 +760,7 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
 <!-- ================= DASHBOARD ================= -->
 <section id="mvp" data-bg="#1b1e16" data-topo="0.5">
   <div class="wrap pad" style="padding-bottom:40px">
-    <div class="eyebrow mono reveal">06 · Working MVP · CHAD 1_078</div>
+    <div class="eyebrow mono reveal">06 · Working MVP · fixed-camera clip (CHAD dataset)</div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap">
       <h2 class="h2 reveal d1">Scroll, and the system <em>decides</em><br><span class="mute">right before your eyes.</span></h2>
       <a class="btn magnet reveal d2" href="https://zhangir954--qyraneye-ui.us-east.modal.run/" target="_blank" rel="noopener">Open the web demo <span class="arr">↗</span></a>
@@ -772,7 +780,7 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
           <li data-k="2"><span class="dot r"></span><div><b>FALL · alarm</b><p>Not getting up. The operator gets a card with the frame and the time.</p><small class="mono">00:12.3</small></div></li>
         </ol>
         <div class="alarmcard mvcard" id="mvCard">
-          <div class="top"><span class="mono" style="color:var(--mute)">Alarm card · CHAD 1_078</span><span class="pill">FALL</span></div>
+          <div class="top"><span class="mono" style="color:var(--mute)">Alarm card · CHAD clip</span><span class="pill">FALL</span></div>
           <dl><div><dt>Fall started</dt><dd>00:08.2</dd></div><div><dt>Alarm after</dt><dd>4.1 s</dd></div><div><dt>Fall speed</dt><dd>1.71 <small style="font-size:.55em;color:var(--mute)">heights/s</small></dd></div><div><dt>Helper nearby</dt><dd style="color:var(--green)">UP</dd></div></dl>
           <p class="note">An alarm is a hint to the operator. A human makes the call.</p>
         </div>
@@ -787,20 +795,22 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
     <div class="eyebrow mono reveal">07 · Honest numbers</div>
     <h2 class="h2 reveal d1">What’s <em>verified</em> —<br><span class="mute">and what isn’t yet.</span></h2>
     <div class="nums">
-      <div class="reveal"><div class="big"><span class="cnt" data-to="0">0</span></div><p>false FALL alarms on 11 Okutama test clips and 55 top-down MOD20 clips</p></div>
-      <div class="reveal d1"><div class="big"><span class="cnt" data-to="86.8" data-dec="1">0</span><small>%</small></div><p>correct “standing / lying” status for detected people (Okutama-Action)</p></div>
-      <div class="reveal d2"><div class="big"><span class="cnt" data-to="85.7" data-dec="1">0</span><small>%</small></div><p>of people found on the same 11 clips. At the start of the project it was 12%</p></div>
-      <div class="reveal d3"><div class="big"><span class="cnt" data-to="60">0</span><small>/61</small></div><p>synthetic logic scenarios pass. Only N4 fails</p></div>
+      <div class="reveal"><div class="big"><span class="cnt" data-to="0">0</span></div><p>false FALL alarms on 76 public drone clips (18 Okutama-Action, 3 NOMAD, 55 MOD20). The 55 MOD20 clips are filmed straight down, where QyranEye gives only CHECK hints; they also gave 0 alarms in November, before that rule.</p></div>
+      <div class="reveal d1"><div class="big"><span class="cnt" data-to="86.8" data-dec="1">86.8</span><small>%</small></div><p>correct “standing / lying” status for detected people (Okutama-Action)</p></div>
+      <div class="reveal d2"><div class="big"><span class="cnt" data-to="85.7" data-dec="1">85.7</span><small>%</small></div><p>of people found on 11 Okutama-Action clips. On the 4 clips we started with: 12% at first, 87% now</p></div>
+      <div class="reveal d3"><div class="big"><span class="cnt" data-to="59">59</span><small>/61</small></div><p>synthetic logic tests (no video) pass. The 2 that fail are known limits: a very wide stride seen from straight above, and sitting with legs stretched out, which can give a false FALL alarm.</p></div>
     </div>
-    <p class="mono reveal" style="color:var(--dim);margin-top:18px">Source: docs/report.md (version 425cebd), output of eval/report.py · demo run: pitch/demo_results.md</p>
+    <p class="mono reveal" style="color:var(--mute);margin-top:18px">Source: <a href="https://github.com/QyranLabs/QyranEye" target="_blank" rel="noopener" style="text-decoration:underline">eval/report.py, eval/evaluate.py and tests/test_fall_logic.py in our public code</a> (the 12% start value is in the README’s before/after table) · development numbers, Dec 2026</p>
     <div class="honest">
       <div class="limits reveal">
         <div class="mono" style="color:var(--amber)">Limitations · said plainly</div>
         <ul>
-          <li>So far there are two real falls with an alarm: the snow clip and CHAD. We are still filming our own fall from a drone.</li>
+          <li>The fall alarms we show come from two real videos, neither filmed from a drone: a stock clip in snow (camera near the ground) and a parking-lot clip from the CHAD dataset (fixed camera). No real fall filmed from a drone has given an alarm yet.</li>
+          <li>First test flight with our own FIMI X8 SE (14–15 Dec 2026): 4 staged falls gave 0 FALL alarms and 1 CHECK; 0 false alarms on 30 staged everyday actions. The actors fell too carefully, slower than lying down on purpose, so we are filming again on mats.</li>
+          <li>Anyone who lies down and stays still for 8 s gets a CHECK, so people resting at a picnic or doing yoga get one too. We will count how many on our own footage of everyday actions.</li>
           <li>The Okutama numbers are “development numbers”: the system was tuned on these clips.</li>
-          <li>For small people and from above, “sitting” gets confused with “lying”. The demo has 2 false alarms on a lawn; we show one on the right.</li>
-          <li>Not real-time yet: 1 min of video ≈ 1.4 min of processing on a MacBook.</li>
+          <li>For small people and from above, “sitting” gets confused with “lying”. On one crowded park clip from Pexels (not in the datasets above), this gave 2 false alarms; we show one on the right.</li>
+          <li>Not real-time yet: on a MacBook, 1 min of 1080p video takes about 1.5–3 min to process; 8 min of 4K from our drone took 22 min.</li>
         </ul>
       </div>
       <figure class="cmp reveal d1" id="cmp">
@@ -828,9 +838,10 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
       <div class="reveal d3"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg></div><h3 class="h3">Rescue teams</h3><p>Searching for people over a large area.</p></div>
     </div>
     <div class="models">
-      <div class="model a reveal"><span class="own hyp">Hypothesis</span><div class="mono" style="opacity:.6">Model A</div><h3 class="h3" style="margin-top:8px">Turnkey event coverage</h3><div class="price">100,000 <small>₸ / event</small></div><p>We arrive with a drone and an operator, film, and hand over a report: FALL alarms and CHECK signals with frames.</p>
-        <div class="row"><div><b>≈ 72%</b><span>margin</span></div><div><b>≈ 650 ₸</b><span>compute per event</span></div><div><b>1 / mo</b><span>break-even point</span></div></div></div>
-      <div class="model reveal d1" style="background:var(--panel)"><span class="own hyp">Hypothesis</span><div class="mono" style="color:var(--mute)">Model B</div><h3 class="h3" style="margin-top:8px">Subscription for your own drone</h3><div class="price">60,000 <small>₸ / month</small></div><p>We install QyranEye on the organization’s computer. Video never leaves the client, which also means privacy.</p>
+      <div class="model a reveal"><span class="own hyp">Hypothesis</span><div class="mono" style="opacity:.6">Model A</div><h3 class="h3" style="margin-top:8px">Turnkey event coverage</h3><div class="price">100,000 <small>₸ / event</small></div><p>We bring a drone and a pilot, film from the edge of the site where flights are allowed (never over the crowd), and hand over a report: FALL alarms and CHECK signals with frames. Needs a flight permit; paid flights may also need an aerial-work license.</p>
+        <div class="row"><div><b>≈ 72%</b><span>margin</span></div><div><b>≈ 650 ₸</b><span>compute per event</span></div><div><b>1 / mo</b><span>break-even point</span></div></div>
+        <p style="font-size:13px;margin-top:10px">Margin before permit, license and insurance costs.</p></div>
+      <div class="model reveal d1" style="background:var(--panel)"><span class="own hyp">Hypothesis</span><div class="mono" style="color:var(--mute)">Model B</div><h3 class="h3" style="margin-top:8px">Subscription for your own drone</h3><div class="price">60,000 <small>₸ / month</small></div><p>We install QyranEye on the organization’s own computer. Video never leaves it, so it stays private.</p>
         <div class="row"><div><b>51,000 ₸</b><span>margin per month</span></div><div><b>≈ 1M ₸</b><span>customer LTV</span></div></div></div>
     </div>
   </div>
@@ -842,9 +853,9 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
     <div class="eyebrow mono reveal">09 · Next</div>
     <h2 class="h2 reveal d1">The <em>6-month</em> plan.</h2>
     <div class="road reveal" id="road"><div class="fill"></div>
-      <div><div class="pt"></div><div class="when mono">Months 1–2</div><b>Our own falls</b><p>Film staged falls following a shooting plan and honestly measure how many we catch.</p></div>
+      <div><div class="pt"></div><div class="when mono">Months 1–2</div><b>Our own falls</b><p>Film staged falls following a shooting plan and honestly measure how many we catch. First test flight: 14–15 Dec 2026. Pass mark fixed before filming (8 Dec 2026): at least 32 of 40 test falls caught, with at most 1 false alarm per hour of normal activity.</p></div>
       <div><div class="pt"></div><div class="when mono">Months 2–3</div><b>Pilot</b><p>1–2 school or city events, interviews with organizers about pricing.</p></div>
-      <div><div class="pt"></div><div class="when mono">Months 3–4</div><b>During the flight</b><p>Real-time processing on a GPU computer next to the operator.</p></div>
+      <div><div class="pt"></div><div class="when mono">Months 3–4</div><b>During the flight</b><p>Real-time processing on a GPU computer next to the operator, and the alarm’s spot on the map from drone telemetry.</p></div>
       <div><div class="pt"></div><div class="when mono">Months 4–6</div><b>Privacy and licensing</b><p>Face blurring, automatic video deletion, retraining the network on our own data.</p></div>
     </div>
   </div>
@@ -853,8 +864,14 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
 <!-- ================= TEAM ================= -->
 <section class="pad light" id="team" data-bg="#f1f0e8" data-topo="1" data-light="1" style="padding-top:0">
   <div class="wrap">
-    <div class="eyebrow mono reveal">10 · Team</div>
-    <h2 class="h2 reveal d1"><em>QyranLabs</em> —<br><span class="mute">three people.</span></h2>
+    <div class="eyebrow mono reveal">10 · Our story</div>
+    <h2 class="h2 reveal d1"><em>QyranLabs</em> —<br><span class="mute">three students from Kazakhstan.</span></h2>
+    <p class="lead reveal d2" style="color:var(--fg);margin-top:28px">We are Yertugan, Zhangir and Nadir. After a drone flight, someone still has to watch the video by eye, and a small person who fell and lies still is easy to miss. So far we have built a working prototype, tested it on 76 public drone clips, presented it at Venture Startup Battle 2026 and, in December 2026, filmed our first staged falls with our own drone.</p>
+    <div class="problem-grid" style="margin-top:48px">
+      <div class="reveal"><div class="num mono">/ Mission</div><h3 class="h3">The right spot first</h3><p>Help rescue teams find people who fell and aren’t getting up, so they check those spots first instead of watching hours of footage.</p></div>
+      <div class="reveal d1"><div class="num mono">/ Vision</div><h3 class="h3">An alarm from the air</h3><p>A future where any search drone flags a fall while it is still flying and marks the spot on the map.</p></div>
+      <div class="reveal d2"><div class="num mono">/ Values</div><h3 class="h3">Honest. Private. Human.</h3><p>Honest: we show what doesn’t work yet. Private: no face recognition, and video stays on your own computer. Human: QyranEye points; a person decides.</p></div>
+    </div>
     <div class="team">
       <div class="member reveal"><span class="mono" style="color:var(--mute)">01</span><div class="initial">Y</div><div><b>Yertugan</b><span>QyranLabs</span></div></div>
       <div class="member reveal d1"><span class="mono" style="color:var(--mute)">02</span><div class="initial">Z</div><div><b>Zhangir</b><span>QyranLabs</span></div></div>
@@ -869,20 +886,18 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
     <div class="eyebrow mono reveal">11 · FAQ</div>
     <h2 class="h2 reveal d1">Frequently asked <em>questions</em></h2>
     <div class="faq">
-      <details><summary>Does QyranEye work in real time?<span class="pm">+</span></summary><p class="ans">Not yet. Right now the system processes recorded video after the flight: a minute of video usually takes about 1.4 minutes on a MacBook. Processing during the flight is planned for months 3–4.</p></details>
-      <details><summary>How is “fell” different from “lay down”?<span class="pm">+</span></summary><p class="ans">Speed and time. A FALL alarm fires only if a person went quickly from “standing” to “lying” (shoulders relative to feet faster than 1.2 body heights per second) and stays down longer than 4 seconds. Someone who lies down calmly gets LYING with no alarm. If a person lies still for 10 seconds and no fall was seen, a CHECK signal appears.</p></details>
+      <details><summary>Does QyranEye work in real time?<span class="pm">+</span></summary><p class="ans">Not yet. Right now the system processes recorded video after the flight: on a MacBook a minute of 1080p video takes about 1.5–3 minutes, and 4K takes longer (8 minutes from our drone took 22). Processing during the flight is planned for months 3–4.</p></details>
+      <details><summary>How is “fell” different from “lay down”?<span class="pm">+</span></summary><p class="ans">Speed and time. A FALL alarm fires only if a person went quickly from “standing” to “lying” (shoulders relative to feet faster than 1.2 body heights per second) and stays down longer than 4 seconds. Someone who lies down slowly gets LYING, with no alarm. Anyone who lies down and stays still for 8 seconds without a FALL alarm gets a CHECK: the operator takes a look. From a drone, lying down fast on purpose looks like a fall, so a human always decides.</p></details>
       <details><summary>Does the system recognize faces?<span class="pm">+</span></summary><p class="ans">No. The system doesn’t know who anyone is: only “person #N” and their pose. Face blurring and automatic video deletion are planned.</p></details>
-      <details><summary>What did you build, and what is off the shelf?<span class="pm">+</span></summary><p class="ans">Off the shelf: the YOLO26s and YOLO26n-pose networks, the BoT-SORT tracker (Ultralytics), OpenCV and Flask. Ours: the pipeline that ties it together, drone-motion compensation for the logic, the fall logic fall_logic.py with explained thresholds, a pose network trained on Okutama-Action, the evaluation system and the web demo.</p></details>
-      <details><summary>What drone do I need?<span class="pm">+</span></summary><p class="ans">Any drone with a camera: it only films, and the analysis runs on the operator’s computer. We test on a FIMI X8 SE from 5–20 meters.</p></details>
+      <details><summary>What did you build, and what is off the shelf?<span class="pm">+</span></summary><p class="ans">Off the shelf: the YOLO26s and YOLO26n-pose networks, the BoT-SORT tracker (Ultralytics), OpenCV, Flask and Gradio. Ours: the pipeline that ties it together, drone-motion compensation for the logic, the fall logic fall_logic.py with explained thresholds, the evaluation system and the web demo. We also trained a posture network on Okutama-Action; our rules worked better, so we removed it.</p></details>
+      <details><summary>What drone do I need?<span class="pm">+</span></summary><p class="ans">A drone that records ordinary video, ideally flying at 5–20 meters with the camera tilted 30–60°: it only films, and the analysis runs on the operator’s computer. So far we have tested public drone datasets and one test flight with our own FIMI X8 SE (14–15 Dec 2026).</p></details>
+      <details><summary>Where is the person when an alarm fires?<span class="pm">+</span></summary><p class="ans">Today an alarm gives the time, the frame and the person’s box, and the operator finds the spot from the video. Our FIMI X8 SE saves no GPS in its video files, so a location for every alarm needs drone telemetry. That is one of our next steps.</p></details>
     </div>
   </div>
 </section>
 
-<!-- ================= PARTNERS ================= -->
-<div class="partners" data-bg="#22261c" data-topo="1">
-  <div class="lbl">Supported by</div>
-  <div class="rail"><div class="track"><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i></div></div>
-</div>
+<!-- PARTNERS ("Supported by"): removed until each organization confirms its support and logo use in writing.
+     To restore, take the block from git HEAD and leave out Apple, FIMI and Xiaomi. -->
 
 <!-- ================= FOOTER ================= -->
 <footer data-bg="#22261c" data-topo="1">
@@ -891,13 +906,15 @@ footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);bord
       <h2 class="h2 reveal">So that a fallen person<br>is noticed <em>in time.</em></h2>
       <div class="reveal d1" style="display:flex;gap:10px;flex-wrap:wrap">
         <a class="btn magnet" href="https://zhangir954--qyraneye-ui.us-east.modal.run/" target="_blank" rel="noopener">Try the demo <span class="arr">↗</span></a>
+        <a class="btn ghost magnet" href="https://github.com/QyranLabs/QyranEye" target="_blank" rel="noopener">Source code <span class="arr">↗</span></a>
         <a class="btn ghost magnet" href="#top">Back to top ↑</a>
       </div>
     </div>
+    <p class="reveal d2" style="max-width:680px;margin-top:20px;color:var(--mute);font-size:14px">The online demo runs on a free cloud server: it can take up to a minute to wake up, accepts videos up to 30 s, gives a result in 1–5 min and deletes files after an hour. For now it still runs our 26 Nov 2026 version: there, CHECK comes after 10 s, and straight-down video can still give FALL alarms. QyranEye itself runs offline on a laptop.</p>
     <div class="wordmark" aria-hidden="true">Qyran<em>Eye</em></div>
     <div class="foot">
-      <div>© 2026 QyranLabs · Venture Startup Battle 2026</div>
-      <p class="lic">Models and tracker: Ultralytics YOLO26, BoT-SORT (AGPL-3.0). Training and evaluation: Okutama-Action (CC BY-NC-SA 3.0), NOMAD (CC BY 4.0), MOD20, Mixkit. Demo: CHAD, UBnormal, UR Fall, Pexels. FIMI X8 SE drone image: manufacturer materials. Prices and unit economics are hypotheses we are testing.</p>
+      <div>© 2026 QyranLabs · Conrad Challenge 2026–27, Innovation Stage · Presented at Venture Startup Battle 2026</div>
+      <p class="lic">Our code: AGPL-3.0, <a href="https://github.com/QyranLabs/QyranEye" target="_blank" rel="noopener" style="text-decoration:underline">github.com/QyranLabs/QyranEye</a>. Models and tracker: Ultralytics YOLO26, BoT-SORT (AGPL-3.0). Development and evaluation data: Okutama-Action (M. Barekatain et al., CC BY-NC-SA 3.0, non-commercial), NOMAD (A. M. Russell Bernal et al., WACV 2024, CC BY 4.0), MOD20. Clips on this page: CHAD (commercial use only with the authors’ permission), Mixkit, NOMAD, Pexels; boxes and labels drawn by QyranEye. FIMI X8 SE drone image: manufacturer materials. Prices and unit economics are hypotheses we are testing.</p>
     </div>
   </div>
   <p class="mono" style="color:var(--dim);font-size:10px;text-align:center;padding:0 24px 24px">3D model “ANAFI Parrot” by Wilbruh (sketchfab.com/mirz1911), licensed CC BY-NC-ND 4.0, unmodified. Rendering: our own WebGL code.</p>
@@ -938,7 +955,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
   e.target.querySelectorAll?.('.cnt').forEach(count)}}),{threshold:.15});
 $$('.reveal').forEach(el=>io.observe(el));
 function count(el){const to=+el.dataset.to,dec=+(el.dataset.dec||0),t0=performance.now(),d=1600;
-  (function f(t){const k=ease(clamp((t-t0)/d,0,1));el.textContent=(to*k).toFixed(dec).replace('.',',');if(k<1)requestAnimationFrame(f)})(t0)}
+  (function f(t){const k=ease(clamp((t-t0)/d,0,1));el.textContent=(to*k).toFixed(dec);if(k<1)requestAnimationFrame(f)})(t0)}
 
 /* ---------- manifesto words ---------- */
 const man=$('#manifesto'); const hl=['falls:','nobody','notices.','QyranEye','where','look.'];
@@ -1021,7 +1038,7 @@ $('#radar').innerHTML=RP.map(([x,y,st,sh],i)=>`<i class="rp${st==='FALL'?' fall'
 /* ---------- STATES sticky ---------- */
 const stSec=$('#states'),person=$('#person'),bbox=$('#bbox'),bT=$('#bboxT'),ping=$('#ping'),card=$('#camCard'),camState=$('#camState'),tBar=$('#tBar'),tVal=$('#tVal'),tLbl=$('#tLbl'),timer=$('#camTimer'),kp=$('#kp');
 const lis=$$('#stList li'),progs=$$('#stProg b');
-const SC=[['UP','var(--green)'],['FALL?','var(--amber)'],['FALL','var(--red)'],['LYING','var(--blue)'],['CHECK','var(--blue)']];
+const SC=[['UP','var(--green)'],['FALL?','var(--amber)'],['FALL','var(--red)'],['LYING','var(--blue)'],['CHECK','var(--orange)']];
 let stAuto=matchMedia('(max-width:900px)').matches,autoP=0;
 function renderStates(pr){ // pr 0..1
   const seg=Math.min(4,Math.floor(pr*5)),lp=pr*5-seg; // local progress
@@ -1031,8 +1048,8 @@ function renderStates(pr){ // pr 0..1
   if(seg===0){ang=0;bob=Math.sin(lp*Math.PI*6)*3;tl='STANDING';tv=0}
   if(seg===1){ang=-90*ease(clamp(lp*2.2,0,1));tv=4*clamp((lp-.45)/.55,0,1)}
   if(seg===2){ang=-90;tv=4}
-  if(seg===3){ang=-90*clamp(lp*1.1,0,1);tl='LAY DOWN SLOWLY';tv=0;tmax=4}
-  if(seg===4){ang=-90;tl='NOT MOVING';tmax=10;tv=10*clamp(lp*1.15,0,1)}
+  if(seg===3){ang=-90*clamp(lp*1.1,0,1);tl='LAY DOWN SLOWLY';tv=0;tmax=8}
+  if(seg===4){ang=-90;tl='NOT MOVING';tmax=8;tv=8*clamp(lp*1.15,0,1)}
   person.setAttribute('transform',`translate(0 ${bob}) rotate(${ang} 430 450)`);
   // bbox: rotate figure extents around the feet pivot (430,450)
   const k=Math.abs(ang)/90,rad=ang*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad);
@@ -1086,12 +1103,11 @@ $('#lbx').addEventListener('click',closeLb);$('#lb').addEventListener('click',e=
 /* ---------- camera wall ---------- */
 (()=>{const wall=$('#wall');if(!wall)return;const cams=$$('#wall .wcam');let vis=false,count=0;
   const log=$('#wLog'),pad=n=>String(n).padStart(2,'0');
-  const clock=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
-  setInterval(()=>{$('#wClock').textContent=clock();if(!vis)return;cams.forEach(c=>{const v=c.querySelector('video');const t=v.currentTime||0;c.querySelector('.tc').textContent='00:'+pad(Math.floor(t))+'.'+Math.floor(t%1*10)})},200);
+  setInterval(()=>{if(!vis)return;cams.forEach(c=>{const v=c.querySelector('video');const t=v.currentTime||0;c.querySelector('.tc').textContent='00:'+pad(Math.floor(t))+'.'+Math.floor(t%1*10)})},200);
   cams.forEach(c=>{const v=c.querySelector('video'),al=parseFloat(c.dataset.alarm);
     if(!isNaN(al)){let fired=false;
       v.addEventListener('timeupdate',()=>{if(!fired&&v.currentTime>=al){fired=true;v.pause();c.classList.add('alarm');c.querySelector('.st').textContent=c.dataset.label;$('#wCount').textContent=$$('#wall .wcam.alarm').length;
-        const idle=log.querySelector('.idle');if(idle)idle.remove();const r=document.createElement('div');r.className='row';r.innerHTML=`<span>${clock()}</span><span>CAM ${c.dataset.n} · ${c.dataset.name}</span><b>FALL</b><span>operator notified</span>`;log.prepend(r);while(log.children.length>3)log.lastChild.remove();
+        const idle=log.querySelector('.idle');if(idle)idle.remove();const r=document.createElement('div');r.className='row';r.innerHTML=`<span>CAM ${c.dataset.n} · ${c.dataset.name}</span><b>FALL</b><span>alarm in report</span>`;log.prepend(r);while(log.children.length>3)log.lastChild.remove();
         setTimeout(()=>{c.classList.remove('alarm');$('#wCount').textContent=$$('#wall .wcam.alarm').length;c.querySelector('.st').textContent='WATCHING';v.currentTime=0;fired=false;if(vis)v.play().catch(()=>{})},3200)}});
       v.addEventListener('ended',()=>{v.currentTime=0;if(vis)v.play().catch(()=>{})});
       c.addEventListener('click',()=>{const lv=$('#lbv');lv.src=c.dataset.v;$('#lb').classList.add('open');lv.play().catch(()=>{})})
@@ -1146,6 +1162,5 @@ $$('.faq details').forEach(d=>{const s=d.querySelector('summary'),a=d.querySelec
 </script>
 
 <script src="assets/drone3d.js"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"ba00340a53a84e30b63782dfe8451e32","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
