@@ -1,827 +1,1151 @@
-<!doctype html>
-<html lang="ru">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QyranEye — QyranLabs</title>
-<meta name="description" content="QyranEye: ИИ находит на видео с дрона людей, которые упали и не встают. Работает локально, лица не распознаёт.">
-<link rel="icon" href="assets/qyranlabs_icon.svg">
+<title>QyranEye — a golden eagle’s eye over the crowd</title>
+<meta name="claude:search" content="Landing page of the QyranEye startup: AI finds people in drone footage who have fallen and are not getting up. Dark site with a neon-lime accent, real drone footage with detection boxes, a scroll-driven fall-logic animation, video cases, evaluation numbers and unit economics.">
+
+<meta name="description" content="QyranEye by QyranLabs: AI finds people in drone footage who have fallen and are not getting up. Local, no cloud, no face recognition.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230b0c0b'/%3E%3Cg fill='%23d4ff3f' fill-rule='evenodd'%3E%3Cpath d='M132.39 447.67C115.72 378.22 129.61 306 187.94 272.67 221.28 254.61 274.06 250.44 318.5 250.44 376.83 250.44 412.94 292.11 410.17 350.44 408.78 369.89 400.44 386.56 387.94 400.44 385.17 372.67 371.28 356 346.28 350.44L307.39 353.22C287.94 383.78 279.61 414.33 282.39 447.67L257.39 425.44 235.17 453.22 210.17 428.22 185.17 456 160.17 431Z'/%3E%3Cpath d='M71.28 278.22C162.94 169.89 282.39 94.89 440.72 56 324.06 114.33 224.06 192.11 146.28 272.67Z'/%3E%3Cpath d='M174.06 250.44C240.72 189.33 329.61 144.89 440.72 122.67 357.39 161.56 287.94 206 237.94 244.89Z'/%3E%3Cpath d='M293.5 236.56C337.94 208.78 385.17 192.11 440.72 186.56 399.06 206 368.5 225.44 349.06 242.11Z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          ink: '#080B12',      // фон
-          panel: '#0E131D',    // карточки
-          line: '#1E2633',     // линии сетки и рамки
-          mute: '#8B95A7',     // второстепенный текст
-          gold: '#F2B134',     // акцент QyranLabs
-        },
-        fontFamily: {
-          serif: ['"Source Serif 4"', 'Georgia', 'serif'],
-          sans: ['Inter', 'system-ui', 'sans-serif'],
-          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
-        },
-      },
-    },
-  };
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Fraunces:opsz,wght,SOFT,WONK@72,600,0,1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  html { scroll-behavior: smooth; }
-  body { background: #080B12; }
-  /* тонкая сетка на фоне, как у чертежа */
-  .grid-bg {
-    background-image:
-      linear-gradient(to right, rgba(30,38,51,.55) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(30,38,51,.55) 1px, transparent 1px);
-    background-size: 64px 64px;
-  }
-  svg .w  { fill: none; stroke: #6B7689; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
-  svg .wb { fill: #080B12; stroke: #6B7689; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
-  svg .nf { fill: #080B12; stroke: none; }
-  svg .g  { stroke: #F2B134 !important; }
-  svg .gf { fill: rgba(242,177,52,.12) !important; stroke: #F2B134 !important; }
-  svg .lbl { font: 500 11px "JetBrains Mono", monospace; fill: #AEB7C6; letter-spacing: .08em; }
-  svg .lbl-g { fill: #F2B134; }
-  .spin { stroke-dasharray: 6 9; animation: spin 0.6s linear infinite; }
-  @keyframes spin { to { stroke-dashoffset: -30; } }
-  .layer { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-  .plate { transition: transform .55s cubic-bezier(.2,.7,.2,1); }
-  .plate * { transition: stroke .3s, fill .3s; }
-  .tag-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; background: #F2B134; margin-right: 10px; vertical-align: 1px; }
-  /* разобранный дрон: наведение */
-  #drone image, #drone text, #drone polyline { pointer-events: none; }
-  #drone .hit { fill: transparent; stroke: transparent; cursor: pointer; pointer-events: all; }
-  #drone .hit-line { stroke-width: 16; stroke-linecap: round; }
-  #drone .part { transition: opacity .35s ease; }
-  #drone .part .w, #drone .part .wb, #drone .part .hit, #drone .part .lbl { transition: stroke .3s ease, fill .3s ease; }
-  #drone.hovering .part:not(.on):not([data-key=body]):not([data-key=arms]):not([data-key=motors]) { opacity: .35; }
-  #drone .part.on .w, #drone .part.on .wb { stroke: #F2B134; }
-  #drone .part.on .wb { fill: rgba(242,177,52,.10); }
-  #drone .part.on .hit:not(.hit-line) { stroke: #F2B134; stroke-dasharray: 3 4; fill: rgba(242,177,52,.07); }
-  #drone .part.on .hit-line { stroke: rgba(242,177,52,.35); }
-  #drone .part.on .lbl { fill: #F2B134; }
-  /* ---- главный экран в стиле «свечение + карточки» ---- */
-  .hero { background: #060607; min-height: 100vh; }
-  .glow { position: absolute; left: 50%; top: 18%; width: 1100px; height: 900px; transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgba(242,177,52,.58), rgba(242,177,52,.18) 45%, transparent 75%);
-    filter: blur(20px); animation: breathe 6s ease-in-out infinite; }
-  .rays { position: absolute; left: 50%; top: 0; bottom: 0; width: 760px; transform: translateX(-50%);
-    background: repeating-linear-gradient(90deg, rgba(242,177,52,0) 0 14px, rgba(242,177,52,.17) 14px 16px, rgba(242,177,52,0) 16px 30px);
-    -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 62%, #000 30%, transparent 75%);
-            mask-image: radial-gradient(ellipse 50% 60% at 50% 62%, #000 30%, transparent 75%); }
-  @keyframes breathe { 50% { opacity: .78; transform: translateX(-50%) scale(1.04); } }
-  .stat { font-family: "Source Serif 4", serif; font-size: 2.6rem; line-height: 1; }
-  .stat-k { margin-top: .5rem; font: 500 10px "JetBrains Mono", monospace; letter-spacing: .14em; color: rgba(255,255,255,.55); }
-  .cards { perspective: 1400px; }
-  .card { border-radius: 18px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(28,24,16,.92), rgba(14,13,10,.95));
-    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); padding: 20px; backdrop-filter: blur(8px); }
-  /* три карточки: клик по боковой — она плавно едет в центр; наведение — лёгкий подъём и наклон к курсору */
-  .card { --ty: 0px; --ry: 0deg; --rz: 0deg; --hy: 0px; --hs: 1; --tx: 0deg; --tyl: 0deg;
-    transform: translateY(calc(var(--ty) + var(--hy))) rotateY(calc(var(--ry) + var(--tyl))) rotateX(var(--tx)) rotateZ(var(--rz)) scale(var(--hs));
-    transition: left .7s cubic-bezier(.65,0,.25,1), transform .5s cubic-bezier(.22,.8,.3,1), border-color .5s, box-shadow .5s, opacity .5s; }
-  .card:hover { --hy: -10px; --hs: 1.015; }
-  .pos-l { --ty: 28px; --ry: 14deg; --rz: -3deg; transform-origin: right center; }
-  .pos-r { --ty: 28px; --ry: -14deg; --rz: 3deg; transform-origin: left center; }
-  .pos-c { border-color: rgba(242,177,52,.35); box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 60px rgba(242,177,52,.18); z-index: 2; }
-  .pos-l, .pos-r { cursor: pointer; }
-  .pos-l:hover, .pos-r:hover { --ry: 0deg; --rz: 0deg; border-color: rgba(242,177,52,.25); }
-  .pos-l:hover { --ry: 7deg; --rz: -1.5deg; } .pos-r:hover { --ry: -7deg; --rz: 1.5deg; }
-  @media (max-width: 1023px) { .cards .card:not(.pos-c) { display: none; } }
-  @media (min-width: 1024px) {
-    .cards { display: block !important; }
-    .cards .card { position: absolute; top: 0; width: calc((100% - 48px) / 3); }
-    .cards .pos-l { left: 0; }
-    .cards .pos-c { left: calc((100% - 48px) / 3 + 24px); }
-    .cards .pos-r { left: calc(2 * (100% - 48px) / 3 + 48px); }
-  }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
-  .card-h { display: flex; align-items: center; gap: 10px; font: 500 12px "JetBrains Mono", monospace; color: rgba(255,255,255,.75); }
-  .dot { width: 7px; height: 7px; border-radius: 99px; background: #F2B134; box-shadow: 0 0 10px #F2B134; }
-  .row { display: flex; align-items: center; gap: 12px; border-radius: 12px; background: rgba(255,255,255,.04); padding: 9px 10px; }
-  .av { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 99px; background: rgba(255,255,255,.12);
-    font: 600 10px "JetBrains Mono", monospace; color: rgba(255,255,255,.8); }
-  .av-g { background: #F2B134; color: #111; box-shadow: 0 0 14px rgba(242,177,52,.6); }
-  .ck { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 99px; background: rgba(242,177,52,.18); color: #F2B134; font-size: 12px; }
-  .pill { flex: none; border-radius: 99px; border: 1px solid rgba(255,255,255,.18); padding: 3px 10px; font: 500 11px "JetBrains Mono", monospace; color: rgba(255,255,255,.65); }
-  .pill-o { border-color: rgba(242,177,52,.6); color: #F2B134; }
-  .pill-g { border-color: #F2B134; background: #F2B134; color: #111; box-shadow: 0 0 14px rgba(242,177,52,.45); }
-  @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
-  details > summary { list-style: none; cursor: pointer; }
-  details > summary::-webkit-details-marker { display: none; }
-  details[open] .plus { transform: rotate(45deg); }
-  @media (prefers-reduced-motion: reduce) {
-    .spin { animation: none; }
-    .layer, .plate { transition: none; }
-    html { scroll-behavior: auto; }
-  }
+:root{
+  --bg:#22261c; --bg2:rgba(237,237,230,.025); --panel:#2a2f23; --line:rgba(237,237,230,.12); --line2:rgba(237,237,230,.22);
+  --fg:#edede6; --mute:#9a9d95; --dim:#5f625b;
+  --lime:#d4ff3f; --red:#ff3b2f; --amber:#ffc233; --blue:#4c8dff; --green:#3ddc84;
+  --display:'Mona Sans','Inter Tight',system-ui,sans-serif;--serif:'Fraunces',Georgia,serif; --body:'Mona Sans','Inter Tight',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body.loading{overflow:hidden}
+a{color:inherit;text-decoration:none}
+img,video{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--lime);color:#000}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.wrap{width:min(1320px,100% - 48px);margin-inline:auto}
+.lime{color:var(--lime)}
+#topo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:var(--topo,1);transition:opacity 1s var(--ease)}
+body{transition:none}
+.light{--fg:#1c2016;--mute:#5a5e53;--dim:#a3a59a;--line:rgba(28,32,22,.14);--line2:rgba(28,32,22,.26);--bg:#f1f0e8;--bg2:rgba(28,32,22,.03);--lime:#4c8a00;color:var(--fg)}
+.light .manifesto .w{color:#d4d5c8}
+.light .problem-grid,.light .problem-grid>div{background:transparent}.light .problem-grid>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.light .problem-grid>div+div{border-left:0;border-top:1px solid var(--line)}}
+body>header,body>section,body>footer,body>.marquee{position:relative;z-index:1}
+.grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:200;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-5%,3%)}40%{transform:translate(3%,-6%)}60%{transform:translate(-2%,5%)}80%{transform:translate(6%,1%)}100%{transform:translate(0,0)}}
+
+/* ---------- preloader ---------- */
+#loader{position:fixed;inset:0;z-index:300;background:var(--bg);display:grid;place-items:center;transition:clip-path 1.1s var(--ease)}
+#loader.done{clip-path:inset(0 0 100% 0)}
+#loader .eagle{display:block;width:84px;color:var(--lime);margin:0 auto 28px}
+#loader .eagle path{stroke:var(--lime);stroke-width:4;fill:transparent;stroke-dasharray:1800;stroke-dashoffset:1800;animation:draw 1.6s var(--ease) forwards}
+#loader.filled .eagle path{fill:var(--lime);transition:fill .4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+#loader .count{font-family:var(--display);font-weight:800;font-size:clamp(64px,12vw,160px);line-height:1;letter-spacing:-.04em;text-align:center}
+#loader .bar{width:min(320px,70vw);height:2px;background:var(--line);margin:22px auto 0;overflow:hidden}
+#loader .bar i{display:block;height:100%;width:0;background:var(--lime)}
+#loader .mono{text-align:center;color:var(--mute);margin-top:14px}
+
+/* ---------- cursor ---------- */
+.cur,.cur-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:250;border-radius:50%;transform:translate(-50%,-50%)}
+.cur{width:8px;height:8px;background:var(--lime)}
+.cur-ring{width:38px;height:38px;border:1px solid rgba(212,255,63,.6);transition:width .35s var(--ease),height .35s var(--ease),background .35s,border-color .35s}
+.cur-ring.hover{width:84px;height:84px;background:rgba(212,255,63,.12);border-color:var(--lime)}
+.cur-ring .lbl{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--lime);opacity:0;transition:opacity .2s}
+.cur-ring.hover .lbl{opacity:1}
+@media (hover:none),(max-width:900px){.cur,.cur-ring{display:none}}
+
+/* ---------- nav ---------- */
+nav.top{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 24px;transition:transform .5s var(--ease),background .4s}
+nav.top.hide{transform:translateY(-110%)}
+nav.top.solid{background:rgba(34,38,28,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px;color:var(--lime)}
+.brand small{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--mute);letter-spacing:.12em;border:1px solid var(--line2);padding:3px 6px;border-radius:4px}
+.navr{display:flex;align-items:center;gap:10px}
+.lang{display:inline-grid;place-items:center;height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(22,25,22,.6);backdrop-filter:blur(10px);color:var(--fg);font-size:12px;transition:border-color .2s,color .2s}.lang:hover{border-color:var(--lime);color:var(--lime)}
+.navlinks{display:flex;gap:4px;background:rgba(22,25,22,.6);border:1px solid var(--line);padding:5px;border-radius:999px;backdrop-filter:blur(10px)}
+.navlinks a{font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;color:var(--mute);transition:color .2s,background .2s}
+.navlinks a:hover,.navlinks a.on{color:var(--fg);background:rgba(237,237,230,.08)}
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;padding:14px 22px;border-radius:999px;background:var(--lime);color:#0a0b0a;transition:transform .3s var(--ease),box-shadow .3s;will-change:transform}
+.btn:hover{box-shadow:0 0 0 6px rgba(212,255,63,.18)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line2)}
+.btn.ghost:hover{border-color:var(--fg);box-shadow:none}
+.btn .arr{display:inline-block;transition:transform .3s var(--ease)}
+.btn:hover .arr{transform:translateX(4px)}
+.burger{display:none}
+@media (max-width:980px){.navlinks{display:none}nav.top .btn{padding:10px 16px;font-size:14px}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:100svh;min-height:640px;overflow:hidden;background:#0d100d}
+#hvs{position:absolute;left:-3%;top:-3%;width:106%;height:106%;transition:transform .25s linear}
+.hv{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;filter:saturate(.9) contrast(1.05);opacity:0;transition:opacity 1s ease,transform 4s linear;transform:scale(1.05)}
+.hv.on{opacity:1;transform:scale(1)}
+.hseg{display:inline-flex;gap:5px;align-items:center}.hseg i{width:28px;height:2px;background:rgba(237,237,230,.25);position:relative;overflow:hidden}
+.hseg b{position:absolute;inset:0;background:var(--lime);transform:scaleX(0);transform-origin:left}
+.hero .vign{position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(34,38,28,.7) 85%),
+  linear-gradient(to bottom,rgba(34,38,28,.6),transparent 28%,rgba(34,38,28,.15) 50%,rgba(34,38,28,.85) 82%,var(--bg))}
+.hud{position:absolute;inset:84px 24px 24px;pointer-events:none}
+.hud .c{position:absolute;width:28px;height:28px;border-color:rgba(237,237,230,.55);border-style:solid;border-width:0}
+.hud .tl{left:0;top:0;border-left-width:1px;border-top-width:1px}.hud .tr{right:0;top:0;border-right-width:1px;border-top-width:1px}
+.hud .bl{left:0;bottom:0;border-left-width:1px;border-bottom-width:1px}.hud .br{right:0;bottom:0;border-right-width:1px;border-bottom-width:1px}
+.hud .row{position:absolute;display:flex;gap:18px;color:rgba(237,237,230,.75)}
+.hud .r1{left:40px;top:6px}.hud .r2{right:40px;top:6px}
+.rec{display:inline-flex;align-items:center;gap:6px}.rec::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.alert{position:absolute;right:40px;top:44px;min-width:250px;border:1px solid var(--red);background:rgba(40,8,6,.78);backdrop-filter:blur(6px);padding:12px 14px;border-radius:6px;opacity:0;transform:translateY(-8px);transition:.45s var(--ease)}
+.alert.show{opacity:1;transform:none}
+.alert b{display:block;font-family:var(--display);font-size:15px;color:var(--red);letter-spacing:.02em;margin-bottom:4px}
+.alert .mono{color:#ffb3ad;font-size:11px}
+.hero-copy{position:absolute;left:0;right:0;bottom:0;padding:0 24px 56px;pointer-events:none}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(54px,15.4vw,250px);line-height:.84;letter-spacing:-.045em;text-transform:uppercase}
+.hero h1 .ln{display:block;overflow:hidden}
+.hero h1 .ln>span{display:inline-block;transform:translateY(105%);transition:transform 1.3s var(--ease)}
+body.ready .hero h1 .ln>span{transform:none}
+body.ready .hero h1 .ln:nth-child(2)>span{transition-delay:.08s}
+.hero h1 em{letter-spacing:-.02em}
+.hero-sub{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:28px;pointer-events:auto}
+.hero-sub p{max-width:520px;font-size:clamp(17px,1.5vw,21px);color:#d8d9d1}
+.hero-sub p em{font-style:normal;color:var(--lime)}
+.hero-sub .ctas{display:flex;gap:10px;flex-wrap:wrap}
+.fade-up{opacity:0;transform:translateY(24px);transition:opacity 1s var(--ease) .5s,transform 1s var(--ease) .5s}
+body.ready .fade-up{opacity:1;transform:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px}
+.legend span{display:inline-flex;align-items:center;gap:7px;color:var(--mute)}
+.legend i{width:10px;height:10px;border:2px solid currentColor;border-radius:2px}
+.scrollhint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:var(--mute)}
+@media (max-width:760px){.hero h1{font-size:13.6vw}.brand small{display:none}nav.top{padding:14px 16px}.hud .r1{gap:10px;font-size:10px;left:14px}.hud .r1 span:nth-child(3){display:none}.hero-sub{flex-direction:column;align-items:flex-start}.alert{left:16px;right:16px;top:30px;min-width:0}.hud .r2{display:none}.hud{inset:72px 12px 12px}.hero-copy{padding:0 16px 40px}}
+
+/* ---------- marquee ---------- */
+.marquee{border-block:1px solid var(--line);overflow:hidden;background:var(--lime);color:#0a0b0a}
+.marquee .track{display:flex;width:max-content;animation:mq 38s linear infinite}
+.marquee span{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.6vw,34px);letter-spacing:-.02em;text-transform:uppercase;padding:16px 0;white-space:nowrap}
+.marquee span::after{content:"✦";margin:0 28px;font-size:.7em;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* ---------- partners strip ---------- */
+.partners{position:relative;z-index:1;border-top:1px solid var(--line);padding:30px 0 34px;overflow:hidden}
+.partners .lbl{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center;margin-bottom:26px}
+.partners .rail{-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.partners .track{display:flex;align-items:center;width:max-content;animation:mq 34s linear infinite}
+.partners .lg{display:block;height:var(--h,44px);aspect-ratio:var(--r);margin:0 clamp(36px,5vw,76px);background:var(--lime);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;transition:background .3s,transform .3s}
+.partners .lg:hover{background:var(--fg);transform:scale(1.06)}
+@media (prefers-reduced-motion:reduce){.partners .track{animation:none}}
+
+
+/* ---------- sections ---------- */
+section{position:relative}
+.pad{padding:clamp(96px,14vw,180px) 0}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--lime);margin-bottom:28px}
+.eyebrow::before{content:"";width:28px;height:1px;background:currentColor}
+.h2{font-family:var(--display);font-weight:700;font-size:clamp(38px,6.4vw,100px);line-height:.92;letter-spacing:-.035em;text-transform:uppercase}
+.h2 em,.hero h1 em,.wordmark em{font-family:var(--serif);font-style:normal;font-weight:600;color:var(--lime);letter-spacing:-.01em}
+.h2 .mute{color:var(--dim)}
+.h2,.hero h1,.manifesto,.marquee span,.wordmark,.nums .big,.model .price,.step .n,#loader .count,.member .initial{font-stretch:93%}
+.h2{font-weight:750!important}
+.h3{font-family:var(--display);font-weight:600;font-size:clamp(22px,2.2vw,30px);letter-spacing:-.03em;line-height:1.1}
+.lead{font-size:clamp(18px,1.6vw,22px);color:#c9cbc2;max-width:640px}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.reveal.d1{transition-delay:.1s}.reveal.d2{transition-delay:.2s}.reveal.d3{transition-delay:.3s}
+
+/* problem: word reveal */
+.manifesto{font-family:var(--display);font-weight:700;font-size:clamp(30px,5vw,78px);line-height:.98;letter-spacing:-.03em;text-transform:uppercase;text-align:center;max-width:1240px;margin-inline:auto}
+.manifesto .w.hl{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
+.manifesto .w{color:#3a4030;transition:color .35s}
+.manifesto .w.on{color:var(--fg)}
+.manifesto .w.hl.on{color:var(--lime)}
+.problem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:88px;border-radius:14px;overflow:hidden}
+.problem-grid>div{background:var(--bg);padding:34px 30px 38px}
+.problem-grid .num{font-family:var(--mono);color:var(--lime);font-size:12px;margin-bottom:40px}
+.problem-grid p{color:var(--mute);margin-top:12px}
+@media (max-width:860px){.problem-grid{grid-template-columns:1fr}}
+
+/* ---------- states (sticky) ---------- */
+.states{height:520vh;background:var(--bg2);border-block:1px solid var(--line)}
+.states .stick{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:center;width:min(1320px,100% - 48px);margin-inline:auto;padding-top:60px}
+.st-list{list-style:none;margin-top:28px;border-top:1px solid var(--line)}
+.st-list li{display:grid;grid-template-columns:86px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);opacity:.32;transition:opacity .4s}
+.st-list li.on{opacity:1}
+.st-list .tag{font-family:var(--mono);font-weight:700;font-size:13px;padding:5px 8px;border:1.5px solid currentColor;border-radius:4px;height:max-content;width:max-content}
+.st-list b{display:block;font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:-.02em}
+.st-list span{color:var(--mute);font-size:15px}
+.cam{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:1px solid var(--line2);background:
+  linear-gradient(180deg,#1d221c 0%,#151915 55%,#20261f 100%)}
+.cam svg{position:absolute;inset:0;width:100%;height:100%}
+.cam .chud{position:absolute;inset:14px;display:flex;justify-content:space-between;color:rgba(237,237,230,.7);pointer-events:none}
+.cam .timer{position:absolute;left:18px;bottom:16px;right:18px;display:flex;align-items:center;gap:12px;color:var(--mute)}
+.cam .timer .tb{flex:1;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.cam .timer .tb i{display:block;height:100%;width:0;background:currentColor}
+.cam .card{position:absolute;right:18px;top:48px;width:min(300px,62%);background:rgba(20,6,5,.86);border:1px solid var(--red);border-radius:10px;padding:14px 16px;font-size:14px;opacity:0;transform:translateY(10px) scale(.98);transition:.5s var(--ease)}
+.cam .card.show{opacity:1;transform:none}
+.cam .card b{font-family:var(--display);color:var(--red);font-size:15px;display:block;margin-bottom:6px}
+.cam .card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;color:#e7c9c6}
+.cam .card dt{color:#a3807c}
+.stprog{display:flex;gap:6px;margin-top:22px}
+.stprog i{flex:1;height:2px;background:var(--line);position:relative;overflow:hidden}
+.stprog i b{position:absolute;inset:0;background:var(--lime);transform-origin:left;transform:scaleX(0)}
+@media (max-width:900px){.states{height:auto}.states .stick{position:relative;height:auto;grid-template-columns:1fr;padding:96px 0}.st-list li{opacity:1}}
+
+/* ---------- pipeline horizontal ---------- */
+.states .h2,.pipe .h2{font-size:clamp(32px,4.4vw,68px)}
+.pipe{height:420vh}
+.pipe .stick{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.pipe .head{width:min(1320px,100% - 48px);margin:0 auto 32px;display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+.pipe .rail{display:flex;gap:20px;padding-left:max(24px,calc((100vw - 1320px)/2));will-change:transform}
+.step{flex:0 0 clamp(290px,30vw,420px);height:clamp(280px,44vh,420px);border:1px solid var(--line2);border-radius:18px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:var(--panel);position:relative;overflow:hidden;transition:border-color .3s}
+.step:hover{border-color:var(--lime)}
+.step .n{font-family:var(--display);font-weight:800;font-size:96px;line-height:.8;letter-spacing:-.05em;color:var(--lime)}
+.step .own{position:absolute;top:28px;right:28px}
+.own{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}
+.own.ours{border-color:var(--lime);color:var(--lime)}
+.step p{color:var(--mute);font-size:15px;margin-top:10px}
+.step .vis{height:70px;margin:12px 0}
+.step.final{background:var(--lime);color:#0a0b0a;border-color:var(--lime)}
+.step.final p{color:#2a3310}.step.final .n{color:#0a0b0a}
+.step.final .own{border-color:#0a0b0a;color:#0a0b0a}
+.pipe .bar{width:min(1320px,100% - 48px);margin:40px auto 0;height:2px;background:var(--line)}
+.pipe .bar i{display:block;height:100%;width:0;background:var(--lime)}
+@media (max-width:900px){.pipe{height:auto}.pipe .stick{position:relative;height:auto;padding:96px 0}.pipe .rail{flex-direction:column;padding:0 24px;transform:none!important}.step{flex:auto;height:auto;min-height:280px}.pipe .bar{display:none}.pipe .head{flex-direction:column;align-items:flex-start}}
+
+/* ---------- drone ---------- */
+.drone{overflow:hidden}
+.drone-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;align-items:center}
+.drone-stage{position:relative;aspect-ratio:1/1;display:grid;place-items:center}
+.drone-stage .rings{position:absolute;inset:0}
+.drone-stage .rings i{position:absolute;inset:var(--i);border:1px dashed rgba(212,255,63,.28);border-radius:50%;animation:spin var(--t) linear infinite}
+.drone-stage .rings::before,.drone-stage .rings::after{content:"";position:absolute;background:rgba(212,255,63,.14)}
+.drone-stage .rings::before{left:50%;top:0;bottom:0;width:1px}.drone-stage .rings::after{top:50%;left:0;right:0;height:1px}
+.drone-stage .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(212,255,63,.28),rgba(212,255,63,.06) 40deg,transparent 70deg);animation:spin 5s linear infinite}
+.drone-stage .disc{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(212,255,63,.35);background:radial-gradient(circle,rgba(212,255,63,.05),transparent 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.drone-stage img{position:relative;width:88%;filter:drop-shadow(0 50px 60px rgba(0,0,0,.6));transition:transform .2s linear;animation:hover 6s ease-in-out infinite}
+@keyframes hover{50%{translate:0 -14px}}
+.drone-stage .cone{position:absolute;left:50%;top:58%;width:70%;height:60%;transform:translateX(-50%);background:linear-gradient(to bottom,rgba(212,255,63,.22),transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);filter:blur(2px);animation:scan 3.2s ease-in-out infinite}
+@keyframes scan{50%{opacity:.35}}
+.callout{position:absolute;display:flex;align-items:center;gap:8px;color:var(--fg)}
+.callout .dot{width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 5px rgba(212,255,63,.18)}
+.callout .mono{background:rgba(10,11,10,.8);border:1px solid var(--line2);padding:5px 8px;border-radius:5px}
+.specs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:44px}
+.specs div{padding:20px 0;border-bottom:1px solid var(--line)}
+.specs div:nth-child(odd){padding-right:20px;border-right:1px solid var(--line)}
+.specs div:nth-child(even){padding-left:20px}
+.specs .k{color:var(--mute)}
+.specs .v{font-family:var(--display);font-weight:600;font-size:clamp(20px,2vw,28px);letter-spacing:-.03em;margin-top:6px}
+.views{display:flex;gap:10px;margin-top:28px}
+.views button{flex:1;border:1px solid var(--line2);border-radius:12px;padding:14px;text-align:left;transition:.3s}
+.views button.on{border-color:var(--lime);background:rgba(212,255,63,.06)}
+.views button b{display:block;font-family:var(--display);font-size:16px;font-weight:600}
+.views button span{color:var(--mute);font-size:14px}
+@media (max-width:900px){.drone-grid{grid-template-columns:1fr}}
+
+/* radar people */
+.radar{position:absolute;inset:0;pointer-events:none}
+.rp{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:1.5px solid var(--c);border-radius:2px;animation:wander var(--d) ease-in-out infinite alternate}
+.rp::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--s);box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.rp b{position:absolute;left:-1px;bottom:100%;margin-bottom:3px;font:600 9px/1 var(--mono);letter-spacing:.04em;color:var(--c);white-space:nowrap}
+.rp.fall{width:40px;height:22px;margin:-11px 0 0 -20px;animation:none}
+.rp.fall::before{width:22px;height:8px;margin:-4px 0 0 -11px;border-radius:4px}
+.rp.fall::after{content:"";position:absolute;inset:-14px;border:1.5px solid var(--red);border-radius:50%;animation:ping 1.6s ease-out infinite}
+@keyframes ping{from{transform:scale(.5);opacity:1}to{transform:scale(2.4);opacity:0}}
+@keyframes wander{to{translate:var(--x) var(--y)}}
+/* ---------- cases ---------- */
+.cases-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-top:64px}
+.case{grid-column:span 6;position:relative;border-radius:18px;overflow:hidden;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.case:nth-child(1){grid-column:span 7}.case:nth-child(2){grid-column:span 5}.case:nth-child(3){grid-column:span 5}.case:nth-child(4){grid-column:span 7}
+.case .media{position:relative;aspect-ratio:16/9;overflow:hidden}
+.case img,.case video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease),opacity .4s}
+.case:hover img,.case:hover video{transform:scale(1.04)}
+.case video{opacity:0}.case.playing video{opacity:1}
+.case .badge{position:absolute;left:16px;top:16px;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.1em;padding:6px 10px;border-radius:5px;z-index:2}
+.badge.alarm{background:var(--red);color:#fff}.badge.calm{background:rgba(10,11,10,.82);color:var(--blue);border:1px solid var(--blue)}
+.case .play{position:absolute;right:16px;bottom:16px;width:52px;height:52px;border-radius:50%;background:rgba(10,11,10,.7);border:1px solid var(--line2);display:grid;place-items:center;z-index:2;transition:.3s}
+.case:hover .play{background:var(--lime);border-color:var(--lime);color:#000}
+.case .meta{padding:22px 24px 26px;display:flex;justify-content:space-between;gap:20px;align-items:flex-end}
+.case .meta p{color:var(--mute);font-size:15px;margin-top:6px;max-width:460px}
+.case .src{color:var(--dim);white-space:nowrap}
+@media (max-width:860px){.case,.case:nth-child(n){grid-column:span 12}.case .meta{flex-direction:column;align-items:flex-start}}
+
+.lightbox{position:fixed;inset:0;z-index:260;background:rgba(5,6,5,.92);display:grid;place-items:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .35s}
+.lightbox.open{opacity:1;pointer-events:auto}
+.lightbox video{width:min(1200px,100%);max-height:84vh;border-radius:12px;background:#000}
+.lightbox .x{position:absolute;top:20px;right:24px;font-family:var(--mono);font-size:13px;border:1px solid var(--line2);padding:10px 14px;border-radius:999px}
+
+
+
+/* ---------- 3D drone ---------- */
+#drone3d{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;opacity:0;transition:opacity .9s var(--ease)}
+#drone3d.on{opacity:1}
+#d3lab{position:fixed;inset:0;z-index:41;pointer-events:none}
+#d3lab svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#d3lab line{stroke:rgba(212,255,63,.55);stroke-width:1;transition:opacity .3s}
+#d3lab circle{fill:var(--lime)}
+.d3l{position:absolute;left:0;top:0;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:rgba(10,11,10,.86);border:1px solid var(--line2);padding:6px 9px;border-radius:6px;white-space:nowrap;color:var(--fg);transition:opacity .35s,border-color .3s,color .3s}
+.d3l.hot{border-color:var(--lime);color:var(--lime)}
+@media (max-width:900px){.d3l{font-size:9px;padding:4px 6px}}
+body.has3d .drone-stage .radar{opacity:var(--rp,1);transition:opacity .2s}
+body.has3d #droneImg,body.has3d .drone-stage .callout{visibility:hidden}
+.parts{margin-top:56px;border-top:1px solid var(--line)}
+.part{padding:28px 0;border-bottom:1px solid var(--line);transition:opacity .4s}
+.part .mono{color:var(--lime)}.part .h3{margin-top:8px}.part p{color:var(--mute);margin-top:8px;max-width:460px}
+.credit3d{color:var(--dim);font-size:10px;margin-top:18px}
+@media (min-width:901px){
+  .drone{overflow:clip}
+  .drone-grid{align-items:start}
+  .drone-stage{position:sticky;top:calc(50vh - min(42vw,74vh,620px)/2);width:min(42vw,74vh,620px);justify-self:center}
+  .part{min-height:46vh;display:flex;flex-direction:column;justify-content:center;opacity:.28}
+  .part.on{opacity:1}
+  .parts{padding-bottom:16vh}
+}
+
+/* ---------- camera wall ---------- */
+.wallbar{display:flex;gap:22px;align-items:center;margin-top:56px;padding:12px 16px;border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;color:var(--mute);font-size:11px}
+.wallbar .live{color:var(--red);display:flex;align-items:center;gap:8px}.wallbar .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.4s infinite}
+.wallbar b{color:var(--fg)}.wallbar .sp{flex:1}
+.wall{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border:1px solid var(--line);background:#070806}
+.wcam{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;cursor:pointer;border-radius:4px;outline:1px solid transparent;transition:outline-color .3s}
+.wcam.big{grid-column:span 2;grid-row:span 2}
+.wcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.82) contrast(1.05);transition:transform 1s var(--ease),filter .4s}
+.wcam:hover video{transform:scale(1.035);filter:none}
+.wcam::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.wcam .hudc{position:absolute;left:10px;top:9px;right:10px;display:flex;gap:10px;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;z-index:2;color:#e9eae3;text-shadow:0 1px 2px #000}
+.wcam .hudc .id{background:rgba(0,0,0,.6);padding:3px 6px;border-radius:3px;color:var(--lime)}
+.wcam .hudc .rec{margin-left:auto;display:flex;align-items:center;gap:5px}.wcam .hudc .rec::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1.4s infinite}
+.wcam .st{position:absolute;left:10px;bottom:10px;z-index:2;font-family:var(--mono);font-weight:700;font-size:10px;letter-spacing:.1em;padding:4px 7px;border-radius:4px;transition:.3s}
+.wcam .st.calm{background:rgba(10,11,10,.78);color:var(--blue);border:1px solid rgba(76,141,255,.7)}
+.wcam .st.watch{background:rgba(10,11,10,.78);color:var(--lime);border:1px solid rgba(212,255,63,.6)}
+.wcam .tc{position:absolute;right:10px;bottom:10px;z-index:2;font-size:10px;color:#e9eae3;text-shadow:0 1px 2px #000}
+.wcam figcaption{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:34px 12px 10px;background:linear-gradient(transparent,rgba(5,6,5,.92));display:flex;justify-content:space-between;align-items:flex-end;gap:10px;font-size:13px;line-height:1.35;color:#dfe0d8;opacity:0;transform:translateY(8px);transition:.35s var(--ease)}
+.wcam figcaption em{font-style:normal;color:var(--dim);font-size:10px;white-space:nowrap}
+.wcam:hover figcaption{opacity:1;transform:none}
+.wcam.big .hudc{font-size:12px;left:14px;top:13px;right:14px}.wcam.big .st{font-size:12px;left:14px;bottom:14px;padding:6px 10px}.wcam.big .tc{font-size:12px;right:14px;bottom:14px}.wcam.big figcaption{font-size:15px;padding:48px 16px 14px}
+.wcam.alarm{outline:2px solid var(--red);outline-offset:-2px}
+.wcam.alarm::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 3px var(--red),inset 0 0 60px rgba(255,59,47,.45);animation:blink 1s infinite}
+.wcam.alarm .st{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
+.wlog{border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:10px 16px;min-height:44px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;gap:6px}
+.wlog .row{display:flex;gap:16px;animation:rowin .5s var(--ease)}.wlog .row b{color:var(--red)}.wlog .row.idle{color:var(--dim)}
+@keyframes rowin{from{opacity:0;transform:translateY(-6px)}}
+@media (max-width:900px){.wall{grid-template-columns:1fr 1fr}.wallbar{gap:14px;flex-wrap:wrap}.wcam figcaption{display:none}.wcam .hudc .nm{display:none}.wcam:not(.big) .tc{display:none}.wcam:not(.big) .st{font-size:9px;padding:3px 5px;left:6px;bottom:6px}.wcam:not(.big) .hudc{font-size:9px;left:6px;top:6px;right:6px}}
+
+/* ---------- MVP scroll ---------- */
+.mvp-scroll{height:270vh;position:relative}
+.mvp-stick{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1.55fr 1fr;gap:22px;align-items:center;width:min(1320px,100% - 48px);margin-inline:auto;padding-top:56px}
+.mvshot .chrome .mvtc{margin-left:auto;color:var(--lime)}
+.mvcv{position:relative;aspect-ratio:16/9;background:#000}
+.mvcv canvas{display:block;width:100%;height:100%}
+.mvflash{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 var(--red);transition:box-shadow .4s}
+.mvp-stick.f .mvflash{box-shadow:inset 0 0 0 3px var(--red),inset 0 0 80px rgba(255,59,47,.35)}
+.mvhint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,11,10,.8);border:1px solid var(--line2);padding:8px 12px;border-radius:999px;color:var(--lime);transition:opacity .4s}
+.scrub{padding:14px 16px 12px}
+.scrub .trk{position:relative;height:4px;background:rgba(237,237,230,.1);border-radius:4px}
+.scrub .trk i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lime);border-radius:4px}
+.scrub .mk{position:absolute;top:-4px;width:2px;height:12px;border-radius:2px}.scrub .mk.y{background:var(--amber)}.scrub .mk.r{background:var(--red)}
+.scrub .lbls{position:relative;height:16px;margin-top:8px;color:var(--dim);font-size:10px}
+.scrub .lbls span{position:absolute;transform:translateX(-50%)}.scrub .lbls span:first-child{left:0;transform:none}.scrub .lbls span:last-child{right:0;transform:none}
+.mvside{display:flex;flex-direction:column;gap:14px}
+.mvsteps{list-style:none;display:flex;flex-direction:column;gap:8px}
+.mvsteps li{display:flex;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;opacity:.38;transition:opacity .4s,border-color .4s,background .4s}
+.mvsteps li.on{opacity:1;border-color:var(--line2);background:rgba(237,237,230,.04)}
+.mvsteps li.done{opacity:.7}
+.mvsteps .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}.dot.g{background:var(--green)}.dot.y{background:var(--amber)}.dot.r{background:var(--red)}
+.mvsteps li.on .dot{box-shadow:0 0 0 5px rgba(237,237,230,.08)}
+.mvsteps b{font-family:var(--display);font-size:19px;letter-spacing:-.02em;text-transform:uppercase}
+.mvsteps li[data-k="1"] b{color:var(--amber)}.mvsteps li[data-k="2"] b{color:var(--red)}
+.mvsteps p{color:var(--mute);font-size:14px;margin-top:2px}
+.mvsteps small{color:var(--dim);font-size:10px;display:block;margin-top:6px}
+.mvsteps .cd{height:3px;background:rgba(255,194,51,.15);border-radius:3px;margin-top:8px;overflow:hidden}.mvsteps .cd i{display:block;height:100%;width:0;background:var(--amber)}
+.mvcard{gap:12px;padding:18px 20px;opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.mvp-stick.f .mvcard{opacity:1;transform:none}
+.mvcard dd{font-size:19px}
+@media (max-height:820px) and (min-width:901px){.mvsteps p{display:none}.mvcard .note{display:none}}
+@media (max-width:900px){.mvp-scroll{height:auto}.mvp-stick{position:relative;height:auto;grid-template-columns:1fr;padding:0 0 80px}.mvhint{display:none}}
+
+/* ---------- compare ---------- */
+.cmp{display:flex;flex-direction:column;gap:12px}
+.cmp-box{--x:30%;position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;border:1px solid var(--line2);cursor:ew-resize;user-select:none;touch-action:pan-y;outline:none}
+.cmp-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cmp-top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.cmp-h{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:var(--lime);z-index:2}
+.cmp-h span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:var(--lime);color:#000;display:grid;place-items:center;font-weight:700;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.cmp-box:focus-visible .cmp-h span{outline:2px solid #fff;outline-offset:3px}
+.cmp-l,.cmp-r{position:absolute;top:14px;z-index:3;background:rgba(10,11,10,.8);border:1px solid var(--line2);padding:6px 10px;border-radius:6px;font-size:10px}
+.cmp-l{left:14px}.cmp-r{right:14px;color:var(--red);border-color:rgba(255,59,47,.6)}
+.cmp figcaption{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;font-size:14px;color:#c9cbc2}
+.cmp figcaption b{display:block;color:var(--amber);font-size:11px;margin-bottom:4px}
+
+/* ---------- dashboard ---------- */
+.dash{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin-top:64px}
+.shot{border-radius:18px;overflow:hidden;border:1px solid var(--line2);background:var(--panel)}
+.shot .chrome{display:flex;gap:7px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
+.shot .chrome i{width:10px;height:10px;border-radius:50%;background:#2c302b}
+.shot .chrome span{margin-left:10px;color:var(--dim)}
+.alarmcard{border-radius:18px;border:1px solid rgba(255,59,47,.5);background:linear-gradient(160deg,rgba(255,59,47,.12),transparent 60%),var(--panel);padding:26px;display:flex;flex-direction:column;gap:18px}
+.alarmcard .top{display:flex;justify-content:space-between;align-items:center}
+.alarmcard .pill{background:var(--red);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;padding:5px 9px;border-radius:5px;letter-spacing:.08em;animation:blink 1.6s infinite}
+.alarmcard img{border-radius:10px;border:1px solid var(--line)}
+.alarmcard dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.alarmcard dl div{background:rgba(237,237,230,.04);border:1px solid var(--line);border-radius:10px;padding:12px}
+.alarmcard dt{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.alarmcard dd{font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:-.03em;margin-top:2px}
+.alarmcard .note{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:900px){.dash{grid-template-columns:1fr}}
+
+/* ---------- numbers ---------- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin-top:64px}
+.nums>div{padding:34px 24px 34px 0;border-bottom:1px solid var(--line)}
+.nums>div+div{padding-left:24px;border-left:1px solid var(--line)}
+.nums .big{font-family:var(--display);font-weight:800;font-size:clamp(48px,6.4vw,104px);line-height:.9;letter-spacing:-.06em}
+.nums .big small{font-size:.42em;letter-spacing:-.02em;color:var(--mute);margin-left:4px}
+.nums p{color:var(--mute);font-size:15px;margin-top:16px;max-width:260px}
+.nums .src{margin-top:10px;color:var(--dim)}
+@media (max-width:980px){.nums{grid-template-columns:1fr 1fr}.nums>div:nth-child(3){padding-left:0;border-left:0}}
+@media (max-width:560px){.nums{grid-template-columns:1fr}.nums>div+div{padding-left:0;border-left:0}}
+.honest{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:56px}
+.limits{border:1px solid var(--line2);border-radius:18px;padding:30px}
+.limits ul{list-style:none;margin-top:18px}
+.limits li{padding:14px 0 14px 28px;border-top:1px solid var(--line);position:relative;color:#c9cbc2;font-size:15.5px}
+.limits li::before{content:"—";position:absolute;left:0;color:var(--amber)}
+.fa{border-radius:18px;overflow:hidden;border:1px solid var(--line2);position:relative}
+.fa img{width:100%;height:100%;object-fit:cover}
+.fa .cap{position:absolute;left:16px;bottom:16px;right:16px;background:rgba(10,11,10,.84);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font-size:14px;color:#c9cbc2}
+.fa .cap b{color:var(--amber);font-family:var(--mono);font-size:11px;letter-spacing:.1em;display:block;margin-bottom:4px}
+@media (max-width:900px){.honest{grid-template-columns:1fr}}
+
+/* ---------- who / business ---------- */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:64px}
+.seg>div{border:1px solid var(--line);border-radius:18px;padding:28px 24px 30px;background:var(--bg2);transition:transform .5s var(--ease),border-color .3s}
+.seg>div:hover{transform:translateY(-6px);border-color:var(--line2)}
+.seg .ic{width:46px;height:46px;border-radius:12px;background:rgba(212,255,63,.1);color:var(--lime);display:grid;place-items:center;margin-bottom:46px}
+.seg p{color:var(--mute);font-size:15px;margin-top:10px}
+@media (max-width:980px){.seg{grid-template-columns:1fr 1fr}}@media (max-width:560px){.seg{grid-template-columns:1fr}}
+.models{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.model{border-radius:18px;padding:32px;border:1px solid var(--line2);position:relative;overflow:hidden}
+.model.a{background:var(--fg);color:#0a0b0a}
+.model .hyp{position:absolute;top:24px;right:24px}
+.model.a .own{border-color:rgba(0,0,0,.3);color:#444}
+.model .price{font-family:var(--display);font-weight:800;font-size:clamp(40px,4.4vw,64px);letter-spacing:-.05em;line-height:1;margin:26px 0 8px}
+.model .price small{font-size:.35em;font-weight:600;letter-spacing:-.01em;opacity:.6}
+.model p{opacity:.75;font-size:15.5px;max-width:460px}
+.model .row{display:flex;gap:24px;margin-top:22px;padding-top:18px;border-top:1px solid currentColor;border-color:rgba(128,128,128,.25);flex-wrap:wrap}
+.model .row div b{display:block;font-family:var(--display);font-size:22px;letter-spacing:-.03em}
+.model .row div span{font-size:13px;opacity:.6}
+@media (max-width:900px){.models{grid-template-columns:1fr}}
+
+/* ---------- roadmap ---------- */
+.road{display:grid;grid-template-columns:repeat(4,1fr);margin-top:64px;position:relative}
+.road::before{content:"";position:absolute;left:0;right:0;top:9px;height:1px;background:var(--line2)}
+.road .fill{position:absolute;left:0;top:9px;height:1px;background:var(--lime);width:0;transition:width 2.2s var(--ease)}
+.road.in .fill{width:100%}
+.road>div:not(.fill){padding-right:24px;position:relative}
+.road .pt{width:19px;height:19px;border-radius:50%;border:1px solid var(--lime);background:var(--bg);margin-bottom:28px;position:relative}
+.road .pt::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--lime)}
+.road .when{color:var(--lime)}
+.road b{display:block;font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.02em;margin:10px 0 8px}
+.road p{color:var(--mute);font-size:15px}
+@media (max-width:900px){.road{grid-template-columns:1fr;gap:36px}.road::before,.road .fill{display:none}}
+
+/* ---------- team ---------- */
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:64px}
+.member{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:3/4;border:1px solid var(--line);background:
+  radial-gradient(circle at 50% 38%,rgba(212,255,63,.08),transparent 55%),var(--bg2);display:flex;flex-direction:column;justify-content:space-between;padding:26px}
+.member .initial{font-family:var(--display);font-weight:900;font-size:clamp(120px,14vw,220px);line-height:.8;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--lime);transition:color .5s,-webkit-text-stroke-color .5s;align-self:center;margin-top:12%}
+.member:hover .initial{color:var(--lime);-webkit-text-stroke-color:var(--lime)}
+.member b{font-family:var(--display);font-weight:600;font-size:26px;letter-spacing:-.03em}
+.member span{color:var(--mute);font-size:15px;display:block}
+@media (max-width:860px){.team{grid-template-columns:1fr}.member{aspect-ratio:auto;min-height:320px}}
+
+/* ---------- faq ---------- */
+.faq{margin-top:56px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:24px;padding:28px 0;font-family:var(--display);font-weight:600;font-size:clamp(18px,2vw,26px);letter-spacing:-.025em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .pm{flex:0 0 36px;height:36px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;transition:transform .4s var(--ease),background .3s}
+.faq details[open] summary .pm{transform:rotate(45deg);background:var(--lime);color:#000;border-color:var(--lime)}
+.faq .ans{color:#c9cbc2;max-width:820px;padding:0 0 30px;font-size:17px}
+.faq .ans{overflow:hidden}
+.faq details.closing summary .pm{transform:none;background:transparent;color:inherit;border-color:var(--line2)}
+
+/* ---------- footer ---------- */
+footer{position:relative;overflow:hidden;padding-top:clamp(96px,12vw,160px);border-top:1px solid var(--line)}
+.cta-big{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+.wordmark{font-family:var(--display);font-weight:800;font-size:clamp(48px,17vw,232px);line-height:.8;letter-spacing:-.07em;text-transform:uppercase;margin-top:80px;white-space:nowrap;color:var(--fg);user-select:none;transform:translateX(-.04em)}
+.wordmark em{letter-spacing:-.02em}
+.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:28px 0 32px;border-top:1px solid var(--line);margin-top:28px;color:var(--mute);font-size:14px}
+.foot .lic{max-width:760px;font-size:12.5px;color:var(--dim);line-height:1.6}
 </style>
 </head>
-<body class="bg-ink text-white font-sans antialiased">
+<body class="loading">
+<div class="grain"></div><canvas id="topo" aria-hidden="true"></canvas>
 
-<!-- ============ ШАПКА ============ -->
-<header id="hdr" class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300">
-  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-    <a href="#top" class="flex items-center gap-3">
-      <img src="assets/qyranlabs_logo_horizontal_transparent_white.png" alt="QyranLabs" class="h-7 w-auto">
-    </a>
-    <nav class="hidden items-center gap-8 font-mono text-[13px] text-white/70 md:flex">
-      <a href="#engine" class="hover:text-white">Как работает</a>
-      <a href="#demo" class="hover:text-white">Демо</a>
-      <a href="#examples" class="hover:text-white">Примеры</a>
-      <a href="#results" class="hover:text-white">Результаты</a>
-      <a href="#faq" class="hover:text-white">FAQ</a>
-    </nav>
-    <div class="flex items-center gap-1 rounded-full border border-white/15 bg-black/40 p-1 font-mono text-[13px] backdrop-blur">
-      <a href="https://github.com/QyranLabs/QyranEye" target="_blank" rel="noopener" class="flex items-center gap-1.5 rounded-full px-4 py-1.5 text-white/80 hover:text-white" aria-label="Код проекта на GitHub">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
-      <a href="#demo" class="rounded-full bg-white px-4 py-1.5 font-medium text-ink hover:bg-gold">Демо</a>
+<!-- preloader -->
+<div id="loader" aria-hidden="true">
+  <div>
+    <svg class="eagle" viewBox="60 40 400 430"><g fill-rule="evenodd">
+      <path d="M 132.39 447.67 C 115.72 378.22 129.61 306 187.94 272.67 C 221.28 254.61 274.06 250.44 318.5 250.44 C 376.83 250.44 412.94 292.11 410.17 350.44 C 408.78 369.89 400.44 386.56 387.94 400.44 C 385.17 372.67 371.28 356 346.28 350.44 L 307.39 353.22 C 287.94 383.78 279.61 414.33 282.39 447.67 L 257.39 425.44 L 235.17 453.22 L 210.17 428.22 L 185.17 456 L 160.17 431 Z"/>
+      <path d="M 71.28 278.22 C 162.94 169.89 282.39 94.89 440.72 56 C 324.06 114.33 224.06 192.11 146.28 272.67 Z"/>
+      <path d="M 174.06 250.44 C 240.72 189.33 329.61 144.89 440.72 122.67 C 357.39 161.56 287.94 206 237.94 244.89 Z"/>
+      <path d="M 293.5 236.56 C 337.94 208.78 385.17 192.11 440.72 186.56 C 399.06 206 368.5 225.44 349.06 242.11 Z"/>
+    </g></svg>
+    <div class="count"><span id="lc">0</span>%</div>
+    <div class="bar"><i id="lbar"></i></div>
+    <div class="mono">QyranEye · calibrating camera</div>
+  </div>
+</div>
+
+<div class="cur"></div><div class="cur-ring"><span class="lbl">PLAY</span></div>
+
+<nav class="top" id="nav">
+  <a href="#top" class="brand" data-hover>
+    <svg viewBox="60 40 400 430" fill="currentColor"><g fill-rule="evenodd">
+      <path d="M 132.39 447.67 C 115.72 378.22 129.61 306 187.94 272.67 C 221.28 254.61 274.06 250.44 318.5 250.44 C 376.83 250.44 412.94 292.11 410.17 350.44 C 408.78 369.89 400.44 386.56 387.94 400.44 C 385.17 372.67 371.28 356 346.28 350.44 L 307.39 353.22 C 287.94 383.78 279.61 414.33 282.39 447.67 L 257.39 425.44 L 235.17 453.22 L 210.17 428.22 L 185.17 456 L 160.17 431 Z M 330.83 309.34 C 329.48 322.16 320.56 332.91 308.22 336.6 C 295.87 340.3 282.52 336.21 274.35 326.25 C 266.18 316.28 264.8 302.38 270.85 291 Z"/>
+      <path d="M 71.28 278.22 C 162.94 169.89 282.39 94.89 440.72 56 C 324.06 114.33 224.06 192.11 146.28 272.67 Z"/>
+      <path d="M 174.06 250.44 C 240.72 189.33 329.61 144.89 440.72 122.67 C 357.39 161.56 287.94 206 237.94 244.89 Z"/>
+      <path d="M 293.5 236.56 C 337.94 208.78 385.17 192.11 440.72 186.56 C 399.06 206 368.5 225.44 349.06 242.11 Z"/>
+    </g></svg>
+    QyranEye <small>by QyranLabs</small>
+  </a>
+  <div class="navlinks">
+    <a href="#problem">Why</a><a href="#states">Logic</a><a href="#pipeline">AI</a><a href="#drone">Drone</a><a href="#cases">Cases</a><a href="#results">Numbers</a><a href="#team">Team</a>
+  </div>
+  <div class="navr"><a class="btn magnet" href="https://zhangir954--qyraneye-ui.us-east.modal.run/" target="_blank" rel="noopener">Try it <span class="arr">↗</span></a></div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<canvas id="drone3d" aria-hidden="true"></canvas><div id="d3lab" aria-hidden="true"><svg></svg></div>
+<header class="hero" id="top">
+  <div id="hvs" role="img" aria-label="Real QyranEye runs: drone footage over a park, a plaza and a beach, the system draws a box around every person">
+    <video class="hv on" src="assets/video/hero_crowd.mp4" poster="assets/video/hero_crowd.jpg" autoplay muted loop playsinline preload="auto" data-place="DRONE OVER A PARK" data-view="OBLIQUE"></video>
+    <video class="hv" src="assets/video/hero_plaza.mp4" poster="assets/video/hero_plaza.jpg" muted loop playsinline preload="auto" data-place="DRONE OVER A PLAZA" data-view="OBLIQUE"></video>
+    <video class="hv" src="assets/video/hero_beach.mp4" poster="assets/video/hero_beach.jpg" muted loop playsinline preload="auto" data-place="DRONE OVER A BEACH" data-view="NADIR"></video>
+  </div>
+  <div class="vign"></div>
+  <div class="hud mono">
+    <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+    <div class="row r1"><span class="rec">REC</span><span id="hudPlace">DRONE OVER A PARK</span><span id="hudView">VIEW OBLIQUE</span><span id="hudT">T 00:00.0</span></div>
+    <div class="row r2"><span class="hseg" id="hseg"><i><b></b></i><i><b></b></i><i><b></b></i></span><span>REAL QYRANEYE RUN</span><span style="color:var(--dim)">VIDEO: PEXELS</span></div>
+  </div>
+  <div class="hero-copy">
+    <h1><span class="ln"><span>Qyran<em>Eye</em></span></span></h1>
+    <div class="hero-sub">
+      <div class="fade-up">
+        <p>A golden eagle’s eye over the crowd. AI watches drone footage and finds people who <em>fell and aren’t getting up</em>, before it’s too late.</p>
+        <div class="legend mono">
+          <span style="color:var(--green)"><i></i>UP</span><span style="color:var(--amber)"><i></i>FALL?</span><span style="color:var(--red)"><i></i>FALL</span><span style="color:var(--blue)"><i></i>LYING</span>
+        </div>
+      </div>
+      <div class="ctas fade-up">
+        <a href="#cases" class="btn magnet">See the cases <span class="arr">→</span></a>
+        <a href="#states" class="btn ghost magnet">How it works</a>
+      </div>
     </div>
   </div>
 </header>
 
-<main id="top">
+<div class="marquee" aria-hidden="true"><div class="track">
+  <span>0 false FALL alarms on Okutama</span><span>Local, no cloud</span><span>No face recognition</span><span>Fell ≠ lay down</span><span>Any drone with a camera</span><span>Venture Startup Battle 2026</span>
+  <span>0 false FALL alarms on Okutama</span><span>Local, no cloud</span><span>No face recognition</span><span>Fell ≠ lay down</span><span>Any drone with a camera</span><span>Venture Startup Battle 2026</span>
+</div></div>
 
-<!-- ============ ГЛАВНЫЙ ЭКРАН ============ -->
-<section class="hero relative overflow-hidden">
-  <div class="glow" aria-hidden="true"></div>
-  <div class="rays" aria-hidden="true"></div>
-
-  <div class="relative mx-auto max-w-7xl px-4 pt-28 sm:px-6 lg:pt-32">
-    <!-- цифры по бокам (только из docs/report.md и pitch/demo_results.md) -->
-    <div class="pointer-events-none absolute inset-x-4 top-[13.5rem] hidden justify-between sm:inset-x-6 lg:flex">
-      <div class="space-y-10">
-        <div><p class="stat">85.7%</p><p class="stat-k">ЛЮДЕЙ НАЙДЕНО · OKUTAMA</p></div>
-        <div><p class="stat">0</p><p class="stat-k">ЛОЖНЫХ ТРЕВОГ FALL · OKUTAMA</p></div>
-      </div>
-      <div class="space-y-10 text-right">
-        <div><p class="stat">12.3 с</p><p class="stat-k">ТРЕВОГА НА РЕАЛЬНОМ ПАДЕНИИ</p></div>
-        <div><p class="stat">61</p><p class="stat-k">ТЕСТОВЫЙ СЦЕНАРИЙ · 60 ПРОХОДЯТ</p></div>
-      </div>
+<!-- ================= PROBLEM ================= -->
+<section class="pad light" id="problem" data-bg="#f1f0e8" data-topo="1" data-light="1">
+  <div class="wrap">
+    <div class="eyebrow mono">01 · The problem</div>
+    <p class="manifesto" id="manifesto">At a marathon, a concert or in a park, someone falls: fainting, injury, heat stroke. Hundreds of people around, and nobody notices. A drone sees the whole field at once, but nobody can watch hours of footage by eye. QyranEye watches for the operator and tells them where to look.</p>
+    <div class="problem-grid">
+      <div class="reveal"><div class="num">/01</div><h3 class="h3">Security can’t see everything</h3><p>On a large site it is physically impossible to keep every person in view.</p></div>
+      <div class="reveal d1"><div class="num">/02</div><h3 class="h3">A fallen person gets lost</h3><p>Someone lying in a crowd looks like someone sitting or resting. They are easy to miss.</p></div>
+      <div class="reveal d2"><div class="num">/03</div><h3 class="h3">Too much footage</h3><p>A drone records hours of 4K. Nobody has the people or time to review it by hand.</p></div>
     </div>
+  </div>
+</section>
 
-    <div class="text-center">
-      <h1 class="font-serif text-[2.9rem] leading-[1.02] tracking-tight sm:text-7xl lg:text-[5.6rem]">
-        Найдём <em class="italic text-gold">упавшего</em><br>
-        <em class="italic">в толпе с высоты.</em>
-      </h1>
-      <p class="mx-auto mt-7 max-w-xl font-mono text-[13px] leading-6 text-white/75 sm:text-sm">
-        Дрон — это камера. ИИ на компьютере оператора находит людей,<br class="hidden sm:block">
-        которые упали и не встают, и показывает тревогу на дашборде.
-      </p>
-      <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <a href="#demo" class="rounded-full bg-gold px-6 py-3 font-medium text-ink shadow-[0_0_40px_rgba(242,177,52,.45)] hover:brightness-110">Смотреть демо</a>
-      </div>
+<!-- ================= STATES (sticky) ================= -->
+<section class="states" id="states" data-bg="#191c14" data-topo="0.55">
+  <div class="stick">
+    <div>
+      <div class="eyebrow mono">02 · Fall logic</div>
+      <h2 class="h2">A fall → <em>alarm.</em><br><span class="mute">Lay down → silence.</span></h2>
+      <ul class="st-list" id="stList">
+        <li data-s="0" style="color:var(--green)"><span class="tag">UP</span><div><b>Standing or walking</b><span>The system tracks everyone, each person gets an ID.</span></div></li>
+        <li data-s="1" style="color:var(--amber)"><span class="tag">FALL?</span><div><b>Suddenly on the ground</b><span>Shoulders moved toward the feet faster than 1.2 body heights per second. Wait 4 s.</span></div></li>
+        <li data-s="2" style="color:var(--red)"><span class="tag">FALL</span><div><b>Fell and isn’t getting up</b><span>Lying still for 4 s. Alarm and a card for the operator.</span></div></li>
+        <li data-s="3" style="color:var(--blue)"><span class="tag">LYING</span><div><b>Lay down calmly</b><span>A slow transition. That’s resting, not a fall. No alarm.</span></div></li>
+        <li data-s="4" style="color:var(--blue)"><span class="tag">CHECK</span><div><b>Lying still for 10 s</b><span>No fall was seen, but worth a check. A human decides.</span></div></li>
+      </ul>
+      <div class="stprog" id="stProg"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
     </div>
-
-    <!-- цифры на телефоне -->
-    <div class="mt-10 grid grid-cols-2 gap-6 text-center lg:hidden">
-      <div><p class="stat">85.7%</p><p class="stat-k">ЛЮДЕЙ НАЙДЕНО</p></div>
-      <div><p class="stat">0</p><p class="stat-k">ЛОЖНЫХ ТРЕВОГ FALL</p></div>
-      <div><p class="stat">12.3 с</p><p class="stat-k">ТРЕВОГА НА ПАДЕНИИ</p></div>
-      <div><p class="stat">61</p><p class="stat-k">ТЕСТОВЫЙ СЦЕНАРИЙ · 60 ПРОХОДЯТ</p></div>
+    <div class="cam" id="cam">
+      <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <pattern id="tiles" width="80" height="40" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)"><path d="M0 40H80M80 0V40" stroke="rgba(237,237,230,.05)" fill="none"/></pattern>
+          <radialGradient id="shadow"><stop offset="0" stop-color="rgba(0,0,0,.55)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+        </defs>
+        <rect x="-200" y="260" width="1200" height="400" fill="url(#tiles)"/>
+        <path d="M-10 262 H810" stroke="rgba(237,237,230,.08)"/>
+        <!-- bystander -->
+        <g opacity=".5" transform="translate(150 300)">
+          <rect x="-20" y="-118" width="40" height="122" fill="none" stroke="var(--green)" stroke-width="2"/>
+          <text x="-20" y="-124" fill="var(--green)" font-family="JetBrains Mono" font-size="12">#3 UP</text>
+          <circle cx="0" cy="-102" r="9" fill="#8b8f86"/><rect x="-9" y="-92" width="18" height="44" rx="7" fill="#6d716a"/><rect x="-8" y="-50" width="7" height="50" rx="3" fill="#565a54"/><rect x="1" y="-50" width="7" height="50" rx="3" fill="#565a54"/>
+        </g>
+        <ellipse id="pShadow" cx="430" cy="452" rx="50" ry="10" fill="url(#shadow)"/>
+        <!-- person rotates around feet at (430,450) -->
+        <g id="person" transform="rotate(0 430 450)">
+          <circle cx="430" cy="300" r="17" fill="#e3d2c0"/>
+          <path d="M430 284 a17 17 0 0 1 17 15 h-34 a17 17 0 0 1 17-15z" fill="#2b2622"/>
+          <rect x="413" y="320" width="34" height="74" rx="12" fill="var(--lime)" opacity=".92"/>
+          <rect x="402" y="326" width="11" height="58" rx="5" fill="#bfe63a"/>
+          <rect x="447" y="326" width="11" height="58" rx="5" fill="#bfe63a"/>
+          <rect x="415" y="388" width="14" height="62" rx="6" fill="#2d3a4f"/>
+          <rect x="431" y="388" width="14" height="62" rx="6" fill="#2d3a4f"/>
+          <!-- keypoints -->
+          <g id="kp" fill="#ff4fd8"><circle cx="418" cy="326" r="4"/><circle cx="442" cy="326" r="4"/><circle cx="420" cy="392" r="4"/><circle cx="440" cy="392" r="4"/><circle cx="422" cy="448" r="4"/><circle cx="438" cy="448" r="4"/></g>
+          <path d="M430 326 V448" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="4 4"/>
+        </g>
+        <rect id="bbox" x="396" y="276" width="68" height="178" fill="none" stroke="var(--green)" stroke-width="3"/>
+        <text id="bboxT" x="396" y="268" fill="var(--green)" font-family="JetBrains Mono" font-weight="700" font-size="15">#7 UP</text>
+        <g id="ping" opacity="0"><circle cx="430" cy="430" r="40" fill="none" stroke="var(--red)" stroke-width="2"><animate attributeName="r" from="30" to="190" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" from=".9" to="0" dur="1.6s" repeatCount="indefinite"/></circle></g>
+      </svg>
+      <div class="chud mono"><span>CAM · OBLIQUE 45°</span><span id="camState">STATE · UP</span></div>
+      <div class="card" id="camCard"><b>Person #7 fell and isn’t getting up</b>
+        <dl><dt>Fall</dt><dd>00:08.2</dd><dt>Alarm after</dt><dd>4.1 s</dd><dt>Speed</dt><dd>1.71 heights/s</dd></dl>
+      </div>
+      <div class="timer mono" id="camTimer"><span id="tLbl">LYING</span><div class="tb"><i id="tBar"></i></div><span id="tVal">0.0 / 4.0 s</span></div>
     </div>
+  </div>
+</section>
 
-    <!-- три карточки -->
-    <div class="cards relative mt-14 grid gap-5 pb-0 lg:mt-16 lg:grid-cols-3 lg:gap-6">
-      <!-- статусы -->
-      <div class="card pos-l" data-card>
-        <p class="card-h"><span class="dot"></span>Статусы человека</p>
-        <ul class="mt-4 space-y-2.5 text-sm">
-          <li class="row"><span class="av">UP</span><span class="flex-1">стоит или идёт</span><span class="pill">норма</span></li>
-          <li class="row"><span class="av">F?</span><span class="flex-1">резко лёг — проверяем 4 с</span><span class="pill pill-o">ждём</span></li>
-          <li class="row"><span class="av av-g">F</span><span class="flex-1">упал и не встаёт</span><span class="pill pill-g">тревога</span></li>
-          <li class="row"><span class="av">LY</span><span class="flex-1">лёг сам, спокойно</span><span class="pill">без тревоги</span></li>
-          <li class="row"><span class="av">CH</span><span class="flex-1">лежит без движения 10 с</span><span class="pill pill-o">проверить</span></li>
-        </ul>
+<!-- ================= PIPELINE (horizontal) ================= -->
+<section class="pipe" id="pipeline" data-bg="#22261c" data-topo="1">
+  <div class="stick">
+    <div class="head">
+      <div><div class="eyebrow mono">03 · How the AI works</div><h2 class="h2">Neural nets <em>find</em> people.<br><span class="mute">Our code decides who fell.</span></h2></div>
+      <p class="lead" style="max-width:380px">Every alarm can be explained: when they fell, how fast, how long they lay there. No black box.</p>
+    </div>
+    <div class="rail" id="rail">
+      <div class="step"><span class="own">input</span><div class="n">01</div><div><h3 class="h3">Drone footage</h3><p>4K from 5–20 m, camera tilted or straight down. Downscaled to 1080p.</p></div></div>
+      <div class="step"><span class="own">YOLO26s</span><div class="n">02</div><div><h3 class="h3">Finding people</h3><p>The detector finds every person in the frame, even tiny ones seen from above.</p></div></div>
+      <div class="step"><span class="own ours">ours + BoT-SORT</span><div class="n">03</div><div><h3 class="h3">An ID for everyone</h3><p>The tracker follows each person frame to frame, compensating for the drone’s own motion.</p></div></div>
+      <div class="step"><span class="own ours">ours</span><div class="n">04</div><div><h3 class="h3">Viewpoint</h3><p>At an angle, a standing person is a tall narrow box. From above, a compact blob. Different rules.</p></div></div>
+      <div class="step"><span class="own ours">ours + YOLO26n-pose</span><div class="n">05</div><div><h3 class="h3">Body keypoints</h3><p>Shoulders, hips, ankles for people larger than 80 px. That’s how “crouching” differs from “lying”.</p></div></div>
+      <div class="step"><span class="own ours">fall_logic.py</span><div class="n">06</div><div><h3 class="h3">Fall logic</h3><p>0.5 s smoothing, fall speed, a 4 s wait, and a check that the person was really seen lying.</p></div></div>
+      <div class="step final"><span class="own">output</span><div class="n">07</div><div><h3 class="h3">Alarm to the operator</h3><p>Video with boxes, a FALL card with the frame, and a CSV with the time of every event.</p></div></div>
+    </div>
+    <div class="bar"><i id="pipeBar"></i></div>
+  </div>
+</section>
+
+<!-- ================= DRONE ================= -->
+<section class="pad drone" id="drone" data-bg="#090b07" data-topo="0">
+  <div class="wrap drone-grid">
+    <div class="drone-stage reveal" id="droneStage">
+      <div class="disc"></div><div class="sweep"></div><div class="rings"><i style="--i:0;--t:60s"></i><i style="--i:12%;--t:40s;animation-direction:reverse"></i><i style="--i:26%;--t:28s"></i></div>
+      <div class="cone"></div><div class="radar" id="radar" aria-hidden="true"></div>
+      <img src="assets/drone_body.png" alt="Test drone FIMI X8 SE" id="droneImg">
+      <div class="callout" style="left:4%;top:22%"><i class="dot"></i><span class="mono">4K camera</span></div>
+      <div class="callout" style="right:2%;top:36%"><i class="dot"></i><span class="mono">5–20 m</span></div>
+      <div class="callout" style="left:14%;bottom:16%"><i class="dot"></i><span class="mono">3-axis gimbal</span></div>
+    </div>
+    <div>
+      <div class="eyebrow mono reveal">04 · Our drone</div>
+      <h2 class="h2 reveal d1">The drone is just an <em>eye</em> in the sky.</h2>
+      <p class="lead reveal d2" style="margin-top:24px">We test on a FIMI X8 SE, but QyranEye isn’t tied to a model: any drone footage works. All analysis runs on the operator’s laptop, without internet.</p>
+      <div class="views reveal d3" id="views">
+        <button class="on" data-v="oblique"><b>Oblique</b><span>45–60°, body keypoints visible</span></button>
+        <button data-v="nadir"><b>Straight down</b><span>nadir, the whole field in view</span></button>
       </div>
-
-      <!-- человек #2: реальный прогон CHAD 1_078 -->
-      <div class="card pos-c" data-card>
-        <div class="flex items-center justify-between">
-          <p class="card-h"><span class="dot"></span>Человек #2 · CHAD 1_078</p>
-          <span class="pill pill-o">настоящий прогон</span>
-        </div>
-        <div class="mt-3 flex items-end gap-3">
-          <p class="font-serif text-6xl leading-none sm:text-7xl">12.3<span class="text-3xl text-white/50"> с</span></p>
-          <p class="pb-2 font-mono text-xs text-white/50">тревога FALL<br>упал на 8.2 с · +4.1 с</p>
-        </div>
-        <svg viewBox="0 0 280 120" class="mt-4 w-full" aria-label="Статус человека #2 по времени: стоит до 8.2 с, возможно упал до 12.3 с, затем тревога FALL">
-          <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B134" stop-opacity=".45"/><stop offset="1" stop-color="#F2B134" stop-opacity="0"/></linearGradient></defs>
-          <g font-family="JetBrains Mono" font-size="8" fill="rgba(255,255,255,.4)">
-            <text x="0" y="16">FALL</text><text x="0" y="51">FALL?</text><text x="0" y="86">UP</text>
-            <text x="34" y="116">0</text><text x="88" y="116">10</text><text x="146" y="116">20</text><text x="204" y="116">30</text><text x="258" y="116">40 с</text>
-          </g>
-          <g stroke="rgba(255,255,255,.08)"><line x1="36" y1="13" x2="280" y2="13"/><line x1="36" y1="48" x2="280" y2="48"/><line x1="36" y1="83" x2="280" y2="83"/></g>
-          <path d="M36,83 H83.6 V48 H107.3 V13 H280 V104 H36 Z" fill="url(#ga)"/>
-          <path d="M36,83 H83.6 V48 H107.3 V13 H280" fill="none" stroke="#F2B134" stroke-width="2"/>
-          <line x1="107.3" y1="4" x2="107.3" y2="104" stroke="#F2B134" stroke-dasharray="3 3" opacity=".7"/>
-          <circle cx="107.3" cy="13" r="3.5" fill="#F2B134"/>
-        </svg>
+      <div class="specs reveal d3">
+        <div><div class="k mono">Flight altitude</div><div class="v">5–20 m</div></div>
+        <div><div class="k mono">Video</div><div class="v">4K → 1080p</div></div>
+        <div><div class="k mono">Processing</div><div class="v">≈1.4× length</div></div>
+        <div><div class="k mono">Runs on</div><div class="v">MacBook, offline</div></div>
       </div>
-
-      <!-- конвейер -->
-      <div class="card pos-r" data-card>
-        <p class="card-h"><span class="dot"></span>Конвейер</p>
-        <ul class="mt-4 space-y-2.5 text-sm">
-          <li class="row"><span class="ck">✓</span><span class="flex-1">YOLO26s — ищет людей</span><span class="pill">готовое</span></li>
-          <li class="row"><span class="ck">✓</span><span class="flex-1">BoT-SORT — даёт номер</span><span class="pill">готовое</span></li>
-          <li class="row"><span class="ck">✓</span><span class="flex-1">Поправка на движение дрона</span><span class="pill pill-g">наше</span></li>
-          <li class="row"><span class="ck">✓</span><span class="flex-1">Поза: стоит / лежит</span><span class="pill pill-o">наше + готовое</span></li>
-          <li class="row"><span class="ck">✓</span><span class="flex-1">fall_logic.py — кто упал</span><span class="pill pill-g">наше</span></li>
-        </ul>
+      <div class="parts" id="parts">
+        <div class="eyebrow mono" style="margin-bottom:0">Taking the drone apart</div>
+        <div class="part" data-p="cam"><span class="mono">01 · Camera</span><h3 class="h3">4K camera</h3><p>Records 4K video. QyranEye downscales it to 1080p and looks for people in every frame.</p></div>
+        <div class="part" data-p="gimbal"><span class="mono">02 · Gimbal</span><h3 class="h3">The gimbal holds the angle</h3><p>The camera looks down at 45–60°. Arms, legs and body tilt stay visible, and from them the system tells whether a person is standing or lying.</p></div>
+        <div class="part" data-p="props"><span class="mono">03 · Props ×4</span><h3 class="h3">Altitude 5–20 m</h3><p>Lower, the drone bothers people. Higher, a person becomes too small in the frame and “sitting” is easily confused with “lying”.</p></div>
+        <div class="part" data-p="body"><span class="mono">04 · Body</span><h3 class="h3">The drone only films</h3><p>Video is written to a memory card. The computing happens on the operator’s laptop, not the drone: offline, no internet.</p></div>
+        <p class="credit3d mono">3D illustration: Parrot ANAFI · model by Wilbruh, Sketchfab · CC BY-NC-ND 4.0</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ============ ЭТАПЫ (как у «движка») ============ -->
-<section id="engine" class="relative border-b border-line">
-  <div class="mx-auto max-w-7xl px-4 sm:px-6">
-    <div class="py-16 lg:py-20">
-      <p class="font-mono text-xs tracking-[.2em] text-gold">КАК РАБОТАЕТ QYRANEYE</p>
-      <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Готовые нейросети ищут людей. Наш код решает, кто упал.</h2>
+<!-- ================= CASES ================= -->
+<section class="pad" id="cases" data-bg="#141710" data-topo=".35" style="border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow mono reveal">05 · The operator’s video wall</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap">
+      <h2 class="h2 reveal d1">Nine cameras.<br><em>One</em> operator.</h2>
+      <p class="lead reveal d2" style="max-width:440px">These are all real QyranEye runs; the system draws the boxes itself. A tile turns red only where there really was an alarm. Click a camera to open it full size.</p>
     </div>
+    <div class="wallbar mono reveal"><span class="live">LIVE</span><span>9 cameras</span><span>alarms now: <b id="wCount">0</b></span><span class="sp"></span><span id="wClock">--:--:--</span></div>
+    <div class="wall" id="wall">
+      <figure class="wcam big" data-v="assets/wall/cam01.mp4" data-n="01" data-name="Parking lot" data-alarm="8.28" data-label="FALL · #2 · 12.3 S">
+        <video muted playsinline preload="none" poster="assets/wall/cam01.jpg"></video>
+        <div class="hudc"><span class="id">CAM 01</span><span class="nm">Parking lot</span><span class="rec">REC</span></div>
+        <span class="st watch">WATCHING</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>A person falls at 8.2 s and doesn’t get up. Alarm 4.1 s later.</span><em class="mono">CHAD</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam02.mp4" data-n="02" data-name="Snow · slope" data-alarm="9.04" data-label="FALL · 21.0 S">
+        <video muted playsinline preload="none" poster="assets/wall/cam02.jpg"></video>
+        <div class="hudc"><span class="id">CAM 02</span><span class="nm">Snow · slope</span><span class="rec">REC</span></div>
+        <span class="st watch">WATCHING</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>Collapses at second 17 and doesn’t get up. Alarm 4 s later.</span><em class="mono">Mixkit</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam03.mp4" data-n="03" data-name="Café">
+        <video muted playsinline preload="none" poster="assets/wall/cam03.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 03</span><span class="nm">Café</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>A person reclines in a chair. Not a fall.</span><em class="mono">CHAD</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam04.mp4" data-n="04" data-name="Drone · 10 m">
+        <video muted playsinline preload="none" poster="assets/wall/cam04.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 04</span><span class="nm">Drone · 10 m</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>Slowly lies down in the grass: LYING, no alarm.</span><em class="mono">NOMAD</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam05.mp4" data-n="05" data-name="Beach · top-down">
+        <video muted playsinline preload="none" poster="assets/wall/cam05.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 05</span><span class="nm">Beach · top-down</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>Dozens of people from above. No false alarms.</span><em class="mono">Pexels</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam06.mp4" data-n="06" data-name="Parking lot · 2">
+        <video muted playsinline preload="none" poster="assets/wall/cam06.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 06</span><span class="nm">Parking lot · 2</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>A scuffle and running. No fall, no alarm.</span><em class="mono">CHAD</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam07.mp4" data-n="07" data-name="Field · top-down">
+        <video muted playsinline preload="none" poster="assets/wall/cam07.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 07</span><span class="nm">Field · top-down</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>A person lies resting. There was no fall.</span><em class="mono">Pexels</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam08.mp4" data-n="08" data-name="Plaza">
+        <video muted playsinline preload="none" poster="assets/wall/cam08.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 08</span><span class="nm">Plaza</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>A crowd strolls across the plaza. Everyone is standing or walking.</span><em class="mono">Pexels</em></figcaption>
+      </figure>
+      <figure class="wcam" data-v="assets/wall/cam09.mp4" data-n="09" data-name="Sand · drone">
+        <video muted playsinline preload="none" poster="assets/wall/cam09.jpg" loop></video>
+        <div class="hudc"><span class="id">CAM 09</span><span class="nm">Sand · drone</span><span class="rec">REC</span></div>
+        <span class="st calm">NO ALARM</span><span class="tc mono">00:00.0</span>
+        <figcaption><span>Walks, then lies down on the sand. No alarm.</span><em class="mono">NOMAD</em></figcaption>
+      </figure>
+    </div>
+    <div class="wlog mono" id="wLog"><div class="row idle">Waiting for events…</div></div>
+  </div>
+</section>
 
-    <div class="grid gap-8 pb-24 lg:grid-cols-12">
-      <!-- меню этапов -->
-      <nav class="hidden lg:col-span-3 lg:block">
-        <ol id="phase-nav" class="sticky top-28 border border-line font-mono text-[12px] tracking-[.1em]">
-          <!-- заполняется скриптом -->
+<!-- ================= DASHBOARD ================= -->
+<section id="mvp" data-bg="#1b1e16" data-topo="0.5">
+  <div class="wrap pad" style="padding-bottom:40px">
+    <div class="eyebrow mono reveal">06 · Working MVP · CHAD 1_078</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap">
+      <h2 class="h2 reveal d1">Scroll, and the system <em>decides</em><br><span class="mute">right before your eyes.</span></h2>
+      <a class="btn magnet reveal d2" href="https://zhangir954--qyraneye-ui.us-east.modal.run/" target="_blank" rel="noopener">Open the web demo <span class="arr">↗</span></a>
+    </div>
+  </div>
+  <div class="mvp-scroll" id="mvScroll">
+    <div class="mvp-stick">
+      <div class="shot mvshot">
+        <div class="chrome"><i></i><i></i><i></i><span class="mono">qyraneye · operator dashboard</span><span class="mono mvtc" id="mvTc">t=00:05.0</span></div>
+        <div class="mvcv"><canvas id="mvCv" width="1024" height="576" aria-label="Frames from a camera over a parking lot: a person falls, the system raises a FALL alarm"></canvas><div class="mvflash"></div><div class="mvhint mono" id="mvHint">Scroll down ↓</div></div>
+        <div class="scrub"><div class="trk"><i id="mvBar"></i><b class="mk y" style="left:29.2%"></b><b class="mk r" style="left:66.2%"></b></div><div class="lbls mono"><span>00:05</span><span style="left:29.2%">08.2</span><span style="left:66.2%">12.3</span><span>00:16</span></div></div>
+      </div>
+      <div class="mvside">
+        <ol class="mvsteps" id="mvSteps">
+          <li data-k="0"><span class="dot g"></span><div><b>UP</b><p>Person #2 walks across the parking lot. Green box: all good.</p><small class="mono">00:05 – 00:08.2</small></div></li>
+          <li data-k="1"><span class="dot y"></span><div><b>FALL?</b><p>Suddenly on the ground: speed 1.71 heights/s. Waiting 4 seconds to see if they get up.</p><div class="cd"><i id="mvCd"></i></div><small class="mono">00:08.2 → waiting 4.1 s</small></div></li>
+          <li data-k="2"><span class="dot r"></span><div><b>FALL · alarm</b><p>Not getting up. The operator gets a card with the frame and the time.</p><small class="mono">00:12.3</small></div></li>
         </ol>
-      </nav>
-
-      <!-- стопка этапов -->
-      <div class="lg:col-span-5">
-        <div class="sticky top-24">
-          <svg id="stack" viewBox="0 0 560 560" class="mx-auto w-full max-w-[520px]" role="img" aria-label="Схема этапов обработки"></svg>
+        <div class="alarmcard mvcard" id="mvCard">
+          <div class="top"><span class="mono" style="color:var(--mute)">Alarm card · CHAD 1_078</span><span class="pill">FALL</span></div>
+          <dl><div><dt>Fall started</dt><dd>00:08.2</dd></div><div><dt>Alarm after</dt><dd>4.1 s</dd></div><div><dt>Fall speed</dt><dd>1.71 <small style="font-size:.55em;color:var(--mute)">heights/s</small></dd></div><div><dt>Helper nearby</dt><dd style="color:var(--green)">UP</dd></div></dl>
+          <p class="note">An alarm is a hint to the operator. A human makes the call.</p>
         </div>
       </div>
-
-      <!-- карточки этапов -->
-      <div id="phases" class="space-y-6 lg:col-span-4 lg:space-y-[28vh] lg:pb-[20vh]"></div>
     </div>
   </div>
 </section>
 
-<!-- ============ ДЕМО ============ -->
-<section id="demo" class="grid-bg border-b border-line">
-  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-    <p class="font-mono text-xs tracking-[.2em] text-gold">РАБОТАЮЩИЙ MVP</p>
-    <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Дрон снимает — оператор видит тревогу на дашборде.</h2>
-    <p class="mt-5 max-w-2xl text-mute">Код работает на компьютере оператора, дрон — камера. На дашборде: кто упал, когда и кадр события.
-      Сейчас MVP анализирует запись полёта; следующий шаг — видео с дрона прямо во время полёта.</p>
-
-    <div class="mt-12 grid gap-6 lg:grid-cols-12">
-      <figure class="overflow-hidden rounded-md border border-line bg-panel lg:col-span-8">
-        <img src="assets/chad_alarm.jpg" alt="Кадр: красная рамка FALL вокруг упавшего человека, зелёная рамка вокруг помощника" class="w-full" loading="lazy">
-        <figcaption class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 font-mono text-[11px] tracking-[.12em] text-mute">
-          <span><span class="text-gold">■</span> FALL — УПАЛ И НЕ ВСТАЁТ &nbsp; <span class="text-emerald-400">■</span> UP — СТОИТ</span>
-          <span>ТРЕВОГА НА 12.3 С</span>
-        </figcaption>
-      </figure>
-
-      <div class="flex flex-col gap-6 lg:col-span-4">
-        <div class="rounded-md border border-gold/60 bg-panel p-6">
-          <p class="font-mono text-[11px] tracking-[.16em] text-gold">КАРТОЧКА ТРЕВОГИ</p>
-          <p class="mt-3 font-serif text-2xl">Человек #2 упал и не встаёт</p>
-          <dl class="mt-5 divide-y divide-line border-y border-line text-sm">
-            <div class="flex justify-between py-3"><dt class="text-mute">Падение началось</dt><dd class="font-mono">00:08.2</dd></div>
-            <div class="flex justify-between py-3"><dt class="text-mute">Тревога через</dt><dd class="font-mono">4.1 с</dd></div>
-            <div class="flex justify-between py-3"><dt class="text-mute">Скорость падения</dt><dd class="font-mono">1.71 роста/с</dd></div>
-          </dl>
-          <p class="mt-4 text-xs leading-relaxed text-mute">Тревога — подсказка оператору. Решение принимает человек.</p>
+<!-- ================= NUMBERS ================= -->
+<section class="pad" id="results" data-bg="#1d2118" data-topo=".8" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow mono reveal">07 · Honest numbers</div>
+    <h2 class="h2 reveal d1">What’s <em>verified</em> —<br><span class="mute">and what isn’t yet.</span></h2>
+    <div class="nums">
+      <div class="reveal"><div class="big"><span class="cnt" data-to="0">0</span></div><p>false FALL alarms on 11 Okutama test clips and 55 top-down MOD20 clips</p></div>
+      <div class="reveal d1"><div class="big"><span class="cnt" data-to="86.8" data-dec="1">0</span><small>%</small></div><p>correct “standing / lying” status for detected people (Okutama-Action)</p></div>
+      <div class="reveal d2"><div class="big"><span class="cnt" data-to="85.7" data-dec="1">0</span><small>%</small></div><p>of people found on the same 11 clips. At the start of the project it was 12%</p></div>
+      <div class="reveal d3"><div class="big"><span class="cnt" data-to="60">0</span><small>/61</small></div><p>synthetic logic scenarios pass. Only N4 fails</p></div>
+    </div>
+    <p class="mono reveal" style="color:var(--dim);margin-top:18px">Source: docs/report.md (version 425cebd), output of eval/report.py · demo run: pitch/demo_results.md</p>
+    <div class="honest">
+      <div class="limits reveal">
+        <div class="mono" style="color:var(--amber)">Limitations · said plainly</div>
+        <ul>
+          <li>So far there are two real falls with an alarm: the snow clip and CHAD. We are still filming our own fall from a drone.</li>
+          <li>The Okutama numbers are “development numbers”: the system was tuned on these clips.</li>
+          <li>For small people and from above, “sitting” gets confused with “lying”. The demo has 2 false alarms on a lawn; we show one on the right.</li>
+          <li>Not real-time yet: 1 min of video ≈ 1.4 min of processing on a MacBook.</li>
+        </ul>
+      </div>
+      <figure class="cmp reveal d1" id="cmp">
+        <div class="cmp-box" id="cmpBox" role="slider" tabindex="0" aria-label="Comparison: the raw frame and the system’s decision" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
+          <img src="assets/fa_ann.jpg" alt="The system’s decision: a sitting person in a red FALL box" loading="lazy" draggable="false">
+          <div class="cmp-top"><img src="assets/fa_raw.jpg" alt="The same frame without boxes: a person sitting on the lawn" loading="lazy" draggable="false"></div>
+          <div class="cmp-h"><span>‹ ›</span></div>
+          <span class="cmp-l mono">Raw</span><span class="cmp-r mono">What the system decided</span>
         </div>
-        <img src="assets/chad_alarm_crop.jpg" alt="Крупный план: упавший человек в красной рамке" class="rounded-md border border-line" loading="lazy">
-      </div>
-    </div>
-
-    <div class="mt-6 grid gap-6 md:grid-cols-2">
-      <figure class="overflow-hidden rounded-md border border-line bg-panel">
-        <img src="assets/web_top.jpg" alt="Дашборд оператора: итог и видео с рамками" class="w-full" loading="lazy">
-        <figcaption class="border-t border-line px-5 py-3 font-mono text-[11px] tracking-[.12em] text-mute">1 · ДАШБОРД ОПЕРАТОРА: ИТОГ И ВИДЕО С РАМКАМИ</figcaption>
-      </figure>
-      <figure class="overflow-hidden rounded-md border border-line bg-panel">
-        <img src="assets/web_events.jpg" alt="Дашборд оператора: шкала времени и карточки тревог" class="w-full" loading="lazy">
-        <figcaption class="border-t border-line px-5 py-3 font-mono text-[11px] tracking-[.12em] text-mute">2 · ШКАЛА ВРЕМЕНИ И КАРТОЧКИ ТРЕВОГ</figcaption>
+        <figcaption><b class="mono">False alarm · shown honestly</b>Drag the slider. On the left, the raw frame: a person sitting by the steps. On the right, a red FALL box. From far away, sitting looks like lying.</figcaption>
       </figure>
     </div>
   </div>
 </section>
 
-<!-- ============ ПРИМЕРЫ ============ -->
-<section id="examples" class="border-b border-line">
-  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-    <p class="font-mono text-xs tracking-[.2em] text-gold">ПРИМЕРЫ · ОБРАБОТАНО QYRANEYE</p>
-    <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Падение — тревога. Лёг сам — тишина.</h2>
-    <p class="mt-5 max-w-3xl text-mute">Рамки и подписи рисует сама система. Зелёный — стоит, жёлтый FALL? — быстро оказался на земле, красный FALL — тревога, синий LYING — лежит, но падения не было.</p>
-    <div class="mt-10 grid border-l border-t border-line sm:grid-cols-2">
-      <figure class="border-b border-r border-line">
-        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/1_real_fall_in_snow.mp4" poster="assets/video/1_real_fall_in_snow.jpg" controls muted playsinline preload="none"></video>
-        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-red-500/15 text-red-300">ТРЕВОГА 21.0 С</span>
-          <p class="mt-3 font-medium">Настоящее падение в снегу</p><p class="mt-1 text-sm text-mute">Споткнулся и встал — без тревоги. Рухнул на 17 с и не встаёт — тревога через 4 с.</p>
-          <p class="mt-2 font-mono text-[11px] text-mute">Mixkit, бесплатная лицензия</p></figcaption>
-      </figure>
-      <figure class="border-b border-r border-line">
-        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/2_lies_down_on_purpose.mp4" poster="assets/video/2_lies_down_on_purpose.jpg" controls muted playsinline preload="none"></video>
-        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-emerald-500/15 text-emerald-300">БЕЗ ТРЕВОГИ</span>
-          <p class="mt-3 font-medium">Лёг сам (дрон, 10 м)</p><p class="mt-1 text-sm text-mute">Идёт, приседает и медленно ложится: LYING, не падение.</p>
-          <p class="mt-2 font-mono text-[11px] text-mute">NOMAD, CC BY 4.0</p></figcaption>
-      </figure>
-      <figure class="border-b border-r border-line">
-        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/3_walk_and_lie_down.mp4" poster="assets/video/3_walk_and_lie_down.jpg" controls muted playsinline preload="none"></video>
-        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-emerald-500/15 text-emerald-300">БЕЗ ТРЕВОГИ</span>
-          <p class="mt-3 font-medium">Идёт, прячется, ложится (дрон, 10 м)</p><p class="mt-1 text-sm text-mute">Ложится на песок сам — ложной тревоги нет.</p>
-          <p class="mt-2 font-mono text-[11px] text-mute">NOMAD, CC BY 4.0</p></figcaption>
-      </figure>
-      <figure class="border-b border-r border-line">
-        <video class="block w-full bg-black" style="aspect-ratio:16/9" src="assets/video/4_lies_in_field_drone.mp4" poster="assets/video/4_lies_in_field_drone.jpg" controls muted playsinline preload="none"></video>
-        <figcaption class="p-5"><span class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] tracking-[.1em] bg-emerald-500/15 text-emerald-300">БЕЗ ТРЕВОГИ</span>
-          <p class="mt-3 font-medium">Лежит в поле (дрон сверху)</p><p class="mt-1 text-sm text-mute">Человек лежит и отдыхает — падения не было, тревоги нет.</p>
-          <p class="mt-2 font-mono text-[11px] text-mute">Pexels, бесплатная лицензия</p></figcaption>
-      </figure>
+<!-- ================= WHO + BUSINESS ================= -->
+<section class="pad" id="business" data-bg="#283022" data-topo="1" style="background:var(--bg2);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow mono reveal">08 · Who needs it</div>
+    <h2 class="h2 reveal d1">Where there are more <em>people</em><br><span class="mute">than security has eyes.</span></h2>
+    <div class="seg">
+      <div class="reveal"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg></div><h3 class="h3">Events</h3><p>Concerts, marathons, city festivals.</p></div>
+      <div class="reveal d1"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l5 8H7zM12 11v10M6 21h12"/></svg></div><h3 class="h3">Parks</h3><p>Large open areas where security can’t see everything.</p></div>
+      <div class="reveal d2"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/></svg></div><h3 class="h3">Campuses and schools</h3><p>University security and health centers, large schools.</p></div>
+      <div class="reveal d3"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg></div><h3 class="h3">Rescue teams</h3><p>Searching for people over a large area.</p></div>
+    </div>
+    <div class="models">
+      <div class="model a reveal"><span class="own hyp">Hypothesis</span><div class="mono" style="opacity:.6">Model A</div><h3 class="h3" style="margin-top:8px">Turnkey event coverage</h3><div class="price">100,000 <small>₸ / event</small></div><p>We arrive with a drone and an operator, film, and hand over a report: FALL alarms and CHECK signals with frames.</p>
+        <div class="row"><div><b>≈ 72%</b><span>margin</span></div><div><b>≈ 650 ₸</b><span>compute per event</span></div><div><b>1 / mo</b><span>break-even point</span></div></div></div>
+      <div class="model reveal d1" style="background:var(--panel)"><span class="own hyp">Hypothesis</span><div class="mono" style="color:var(--mute)">Model B</div><h3 class="h3" style="margin-top:8px">Subscription for your own drone</h3><div class="price">60,000 <small>₸ / month</small></div><p>We install QyranEye on the organization’s computer. Video never leaves the client, which also means privacy.</p>
+        <div class="row"><div><b>51,000 ₸</b><span>margin per month</span></div><div><b>≈ 1M ₸</b><span>customer LTV</span></div></div></div>
     </div>
   </div>
 </section>
 
-<!-- ============ РЕЗУЛЬТАТЫ ============ -->
-<section id="results" class="border-b border-line">
-  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-    <p class="font-mono text-xs tracking-[.2em] text-gold">ЧЕСТНЫЕ РЕЗУЛЬТАТЫ</p>
-    <h2 class="mt-4 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">Что проверено — и что ещё нет.</h2>
-    <p class="mt-5 font-mono text-xs tracking-[.1em] text-mute">ИСТОЧНИК: DOCS/REPORT.MD (ВЕРСИЯ 425CEBD) — ВЫВОД EVAL/REPORT.PY</p>
-
-    <div class="mt-10 grid border-l border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-      <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">85.7<span class="text-gold">%</span></p>
-        <p class="mt-3 text-sm text-mute">людей найдено на 11 тестовых роликах Okutama-Action</p>
-      </div>
-      <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">86.8<span class="text-gold">%</span></p>
-        <p class="mt-3 text-sm text-mute">верный статус (стоит / лежит) у найденных людей</p>
-      </div>
-      <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">0</p>
-        <p class="mt-3 text-sm text-mute">ложных тревог FALL на Okutama и на 55 роликах MOD20 сверху (танцы, скейт, бои)</p>
-      </div>
-      <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">21.04<span class="text-gold"> с</span></p>
-        <p class="mt-3 text-sm text-mute">тревога на настоящем падении в снегу (Mixkit). Споткнулся и встал — без тревоги</p>
-      </div>
-      <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">58<span class="text-mute">/60</span></p>
-        <p class="mt-3 text-sm text-mute">синтетических сценариев проходят (не проходят только N4 и SIT3 — известные ограничения)</p>
-      </div>
-      <div class="border-b border-r border-line p-7">
-        <p class="font-serif text-5xl">2<span class="text-mute">/2</span> · 22<span class="text-mute">/23</span></p>
-        <p class="mt-3 text-sm text-mute">наш демо-прогон (pitch/demo_results.md): падения с тревогой · видео без падений без тревог</p>
-      </div>
+<!-- ================= ROADMAP ================= -->
+<section class="pad light" id="roadmap" data-bg="#f1f0e8" data-topo="1" data-light="1">
+  <div class="wrap">
+    <div class="eyebrow mono reveal">09 · Next</div>
+    <h2 class="h2 reveal d1">The <em>6-month</em> plan.</h2>
+    <div class="road reveal" id="road"><div class="fill"></div>
+      <div><div class="pt"></div><div class="when mono">Months 1–2</div><b>Our own falls</b><p>Film staged falls following a shooting plan and honestly measure how many we catch.</p></div>
+      <div><div class="pt"></div><div class="when mono">Months 2–3</div><b>Pilot</b><p>1–2 school or city events, interviews with organizers about pricing.</p></div>
+      <div><div class="pt"></div><div class="when mono">Months 3–4</div><b>During the flight</b><p>Real-time processing on a GPU computer next to the operator.</p></div>
+      <div><div class="pt"></div><div class="when mono">Months 4–6</div><b>Privacy and licensing</b><p>Face blurring, automatic video deletion, retraining the network on our own data.</p></div>
     </div>
   </div>
 </section>
 
-<!-- ============ КОМАНДА ============ -->
-<section id="team" class="grid-bg border-b border-line">
-  <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-    <p class="font-mono text-xs tracking-[.2em] text-gold">КОМАНДА</p>
-    <h2 class="mt-4 font-serif text-4xl sm:text-5xl">QyranLabs — три человека.</h2>
-    <!-- РОЛИ: впишите, кто за что отвечает, вместо «Участник команды» -->
-    <div class="mt-10 grid gap-px border border-line bg-line sm:grid-cols-3">
-      <div class="bg-ink p-7"><p class="font-mono text-[11px] tracking-[.16em] text-gold">01</p><p class="mt-3 font-serif text-2xl">Ертуган</p><p class="mt-2 text-sm text-mute">Участник команды QyranLabs</p></div>
-      <div class="bg-ink p-7"><p class="font-mono text-[11px] tracking-[.16em] text-gold">02</p><p class="mt-3 font-serif text-2xl">Жангир</p><p class="mt-2 text-sm text-mute">Участник команды QyranLabs</p></div>
-      <div class="bg-ink p-7"><p class="font-mono text-[11px] tracking-[.16em] text-gold">03</p><p class="mt-3 font-serif text-2xl">Надир</p><p class="mt-2 text-sm text-mute">Участник команды QyranLabs</p></div>
+<!-- ================= TEAM ================= -->
+<section class="pad light" id="team" data-bg="#f1f0e8" data-topo="1" data-light="1" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow mono reveal">10 · Team</div>
+    <h2 class="h2 reveal d1"><em>QyranLabs</em> —<br><span class="mute">three people.</span></h2>
+    <div class="team">
+      <div class="member reveal"><span class="mono" style="color:var(--mute)">01</span><div class="initial">Y</div><div><b>Yertugan</b><span>QyranLabs</span></div></div>
+      <div class="member reveal d1"><span class="mono" style="color:var(--mute)">02</span><div class="initial">Z</div><div><b>Zhangir</b><span>QyranLabs</span></div></div>
+      <div class="member reveal d2"><span class="mono" style="color:var(--mute)">03</span><div class="initial">N</div><div><b>Nadir</b><span>QyranLabs</span></div></div>
     </div>
   </div>
 </section>
 
-<!-- ============ FAQ ============ -->
-<section id="faq" class="border-b border-line">
-  <div class="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12">
-    <div class="lg:col-span-4">
-      <p class="font-mono text-xs tracking-[.2em] text-gold">FAQ</p>
-      <h2 class="mt-4 font-serif text-4xl sm:text-5xl">Частые вопросы</h2>
-    </div>
-    <div class="divide-y divide-line border-y border-line lg:col-span-8">
-      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Работает ли QyranEye в реальном времени?<span class="plus text-2xl text-gold transition">+</span></summary>
-        <p class="mt-3 text-mute">Пока нет. Сейчас система обрабатывает записанное видео после полёта: обычно минута видео — около 1.4 минуты на MacBook. Обработка во время полёта — в плане.</p></details>
-      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Чем «упал» отличается от «лёг сам»?<span class="plus text-2xl text-gold transition">+</span></summary>
-        <p class="mt-3 text-mute">Скоростью перехода и временем. Тревога FALL — только если человек быстро перешёл из «стоит» в «лежит» и лежит дольше 4 секунд. Кто лёг спокойно, получает статус LYING без тревоги. Если человек лежит без движения 10 секунд, а падения не видели, появляется сигнал CHECK: пусть оператор посмотрит.</p></details>
-      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Что сделали вы, а что взято готовым?<span class="plus text-2xl text-gold transition">+</span></summary>
-        <p class="mt-3 text-mute">Готовое: нейросети YOLO26s и YOLO26n-pose, трекер BoT-SORT (всё от Ultralytics), OpenCV и Flask. Наше: связка всего конвейера, поправка на движение дрона для логики, логика падения <code class="font-mono text-white">fall_logic.py</code> с объяснёнными порогами, нейросеть позы, обученная на Okutama-Action, проверка и веб-демо.</p></details>
-      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Распознаёт ли система лица?<span class="plus text-2xl text-gold transition">+</span></summary>
-        <p class="mt-3 text-mute">Нет. Система не знает, кто это, — только «человек #N» и его поза.</p></details>
-      <details class="group py-5"><summary class="flex items-center justify-between gap-6 text-lg">Какой нужен дрон?<span class="plus text-2xl text-gold transition">+</span></summary>
-        <p class="mt-3 text-mute">Подходит любой дрон с камерой: он только снимает, а анализ идёт на компьютере оператора. Мы тестируем на FIMI X8 SE с высоты 5–20 метров.</p></details>
+<!-- ================= FAQ ================= -->
+<section class="pad" id="faq" data-bg="#22261c" data-topo="1" style="background:var(--bg2);border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow mono reveal">11 · FAQ</div>
+    <h2 class="h2 reveal d1">Frequently asked <em>questions</em></h2>
+    <div class="faq">
+      <details><summary>Does QyranEye work in real time?<span class="pm">+</span></summary><p class="ans">Not yet. Right now the system processes recorded video after the flight: a minute of video usually takes about 1.4 minutes on a MacBook. Processing during the flight is planned for months 3–4.</p></details>
+      <details><summary>How is “fell” different from “lay down”?<span class="pm">+</span></summary><p class="ans">Speed and time. A FALL alarm fires only if a person went quickly from “standing” to “lying” (shoulders relative to feet faster than 1.2 body heights per second) and stays down longer than 4 seconds. Someone who lies down calmly gets LYING with no alarm. If a person lies still for 10 seconds and no fall was seen, a CHECK signal appears.</p></details>
+      <details><summary>Does the system recognize faces?<span class="pm">+</span></summary><p class="ans">No. The system doesn’t know who anyone is: only “person #N” and their pose. Face blurring and automatic video deletion are planned.</p></details>
+      <details><summary>What did you build, and what is off the shelf?<span class="pm">+</span></summary><p class="ans">Off the shelf: the YOLO26s and YOLO26n-pose networks, the BoT-SORT tracker (Ultralytics), OpenCV and Flask. Ours: the pipeline that ties it together, drone-motion compensation for the logic, the fall logic fall_logic.py with explained thresholds, a pose network trained on Okutama-Action, the evaluation system and the web demo.</p></details>
+      <details><summary>What drone do I need?<span class="pm">+</span></summary><p class="ans">Any drone with a camera: it only films, and the analysis runs on the operator’s computer. We test on a FIMI X8 SE from 5–20 meters.</p></details>
     </div>
   </div>
 </section>
 
-<!-- ============ ПРИЗЫВ ============ -->
-<section class="grid-bg">
-  <div class="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6">
-    <h2 class="mx-auto max-w-3xl font-serif text-4xl leading-tight sm:text-6xl">Чтобы упавшего заметили вовремя.</h2>
-    <div class="mt-10 flex flex-wrap justify-center gap-3">
-      <a href="#demo" class="rounded-md bg-white px-6 py-3 font-medium text-ink hover:bg-gold">Смотреть демо</a>
-    </div>
-  </div>
-</section>
-</main>
+<!-- ================= PARTNERS ================= -->
+<div class="partners" data-bg="#22261c" data-topo="1">
+  <div class="lbl">Supported by</div>
+  <div class="rail"><div class="track"><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i><i class="lg" role="img" aria-label="Apple" style="--m:url(assets/partners/apple.svg);--r:1;--h:46px"></i><i class="lg" role="img" aria-label="FIMI" style="--m:url(assets/partners/fimi.png);--r:136/160;--h:54px"></i><i class="lg" role="img" aria-label="Canadian International School Astana" style="--m:url(assets/partners/cis.png);--r:506/160;--h:50px"></i><i class="lg" role="img" aria-label="Ulytau Educational Foundation" style="--m:url(assets/partners/ulytau.png);--r:492/160;--h:48px"></i><i class="lg" role="img" aria-label="Xiaomi" style="--m:url(assets/partners/xiaomi.png);--r:1;--h:42px"></i></div></div>
+</div>
 
-<footer class="border-t border-line">
-  <div class="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-xs leading-relaxed text-mute sm:px-6 md:grid-cols-12">
-    <div class="md:col-span-4">
-      <img src="assets/qyranlabs_logo_horizontal_transparent_white.png" alt="QyranLabs" class="h-6 w-auto opacity-90">
-      <p class="mt-4">QyranEye — проект команды QyranLabs.</p>
+<!-- ================= FOOTER ================= -->
+<footer data-bg="#22261c" data-topo="1">
+  <div class="wrap">
+    <div class="cta-big">
+      <h2 class="h2 reveal">So that a fallen person<br>is noticed <em>in time.</em></h2>
+      <div class="reveal d1" style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn magnet" href="https://zhangir954--qyraneye-ui.us-east.modal.run/" target="_blank" rel="noopener">Try the demo <span class="arr">↗</span></a>
+        <a class="btn ghost magnet" href="#top">Back to top ↑</a>
+      </div>
     </div>
-    <div class="md:col-span-8">
-      <p class="font-mono tracking-[.14em] text-white/80">ДАННЫЕ И ЛИЦЕНЗИИ</p>
-      <p class="mt-3">Модели и трекер: Ultralytics YOLO26, BoT-SORT (AGPL-3.0). Обучение и проверка: Okutama-Action (CC BY-NC-SA 3.0), NOMAD (CC BY 4.0), MOD20, Mixkit.
-        Демо-видео: CHAD (для коммерческого использования — с разрешения авторов), UBnormal (CC BY-NC-ND 4.0), UR Fall (CC BY-NC-SA 4.0), Pexels.</p>
+    <div class="wordmark" aria-hidden="true">Qyran<em>Eye</em></div>
+    <div class="foot">
+      <div>© 2026 QyranLabs · Venture Startup Battle 2026</div>
+      <p class="lic">Models and tracker: Ultralytics YOLO26, BoT-SORT (AGPL-3.0). Training and evaluation: Okutama-Action (CC BY-NC-SA 3.0), NOMAD (CC BY 4.0), MOD20, Mixkit. Demo: CHAD, UBnormal, UR Fall, Pexels. FIMI X8 SE drone image: manufacturer materials. Prices and unit economics are hypotheses we are testing.</p>
     </div>
   </div>
+  <p class="mono" style="color:var(--dim);font-size:10px;text-align:center;padding:0 24px 24px">3D model “ANAFI Parrot” by Wilbruh (sketchfab.com/mirz1911), licensed CC BY-NC-ND 4.0, unmodified. Rendering: our own WebGL code.</p>
 </footer>
 
+<div class="lightbox" id="lb"><button class="x" id="lbx">Close ✕</button><video id="lbv" controls playsinline></video></div>
+
 <script>
-/* ---------- изометрия: 3D-точка → точка на экране ---------- */
-const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
-function iso(cx, cy, s) {
-  return (x, y, z) => [cx + (x - y) * C30 * s, cy + (x + y) * S30 * s - z * s];
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>1-Math.pow(1-t,3);
+
+/* ---------- preloader ---------- */
+const loader=$('#loader'); let p=0;
+const tick=()=>{p=Math.min(100,p+Math.random()*7+2);$('#lc').textContent=Math.floor(p);$("#lbar").style.width=p+"%";
+  if(p<100) setTimeout(tick,reduce?5:55); else {loader.classList.add('filled');setTimeout(()=>{loader.classList.add('done');document.body.classList.remove('loading');document.body.classList.add('ready')},450)}};
+tick();
+
+/* ---------- cursor ---------- */
+const cd=$('.cur'),cr=$('.cur-ring'); let mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my;
+addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cd.style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%)`});
+(function cl(){rx=lerp(rx,mx,.16);ry=lerp(ry,my,.16);cr.style.transform=`translate(${rx}px,${ry}px) translate(-50%,-50%)`;requestAnimationFrame(cl)})();
+document.addEventListener('mouseover',e=>{const c=e.target.closest('.case,.wcam');const h=e.target.closest('a,button,summary,[data-hover],.case,.wcam');cr.classList.toggle('hover',!!h);cr.querySelector('.lbl').textContent=c?'PLAY':''});
+
+/* ---------- magnetic buttons ---------- */
+$$('.magnet').forEach(b=>{b.addEventListener('mousemove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`});b.addEventListener('mouseleave',()=>b.style.transform='')});
+
+/* ---------- nav hide/show ---------- */
+let lastY=0; const nav=$('#nav');
+addEventListener('scroll',()=>{const y=scrollY;nav.classList.toggle('solid',y>40);nav.classList.toggle('hide',y>innerHeight*.8&&y>lastY);lastY=y},{passive:true});
+const secs=['problem','states','pipeline','drone','cases','results','team'].map(id=>document.getElementById(id));
+const navObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){$$('.navlinks a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>s&&navObs.observe(s));
+
+/* ---------- reveal ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);
+  e.target.querySelectorAll?.('.cnt').forEach(count)}}),{threshold:.15});
+$$('.reveal').forEach(el=>io.observe(el));
+function count(el){const to=+el.dataset.to,dec=+(el.dataset.dec||0),t0=performance.now(),d=1600;
+  (function f(t){const k=ease(clamp((t-t0)/d,0,1));el.textContent=(to*k).toFixed(dec).replace('.',',');if(k<1)requestAnimationFrame(f)})(t0)}
+
+/* ---------- manifesto words ---------- */
+const man=$('#manifesto'); const hl=['falls:','nobody','notices.','QyranEye','where','look.'];
+man.innerHTML=man.textContent.split(' ').map(w=>`<span class="w${hl.includes(w)?' hl':''}">${w}</span>`).join(' ');
+const words=[...man.querySelectorAll('.w')];
+
+/* ---------- SECTION BACKGROUNDS ---------- */
+let LIGHT=0;
+{const bs=$$('[data-bg]'),hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+ const D=bs.map(s=>({c:hx(s.dataset.bg),t:+s.dataset.topo,l:+(s.dataset.light||0)}));
+ let last='';
+ const bgTick=()=>{const H=innerHeight,m=H*.5,Z=H*.45;const R=bs.map(s=>s.getBoundingClientRect());
+   let c=[...D[0].c],t=D[0].t,l=D[0].l;
+   for(let j=1;j<D.length;j++){let k=clamp(.5-(R[j].top-m)/Z,0,1);if(!k)continue;k=k*k*(3-2*k);
+     c=c.map((v,q)=>v+(D[j].c[q]-v)*k);t+=(D[j].t-t)*k;l+=(D[j].l-l)*k}
+   c=c.map(Math.round);LIGHT=l;
+   const key=c.join(',')+'|'+t.toFixed(2);
+   if(key!==last){last=key;document.body.style.backgroundColor=`rgb(${c})`;document.documentElement.style.setProperty('--topo',t.toFixed(3))}};
+ addEventListener('scroll',()=>requestAnimationFrame(bgTick),{passive:true});addEventListener('resize',bgTick);bgTick()}
+
+/* ---------- LIVE TOPO LINES ---------- */
+{
+const P=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)P[i]=p[i&255]}
+const G=[[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
+const n3=(x,y,z)=>{const F=1/3,Gs=1/6,s=(x+y+z)*F,i=Math.floor(x+s),j=Math.floor(y+s),k=Math.floor(z+s),t=(i+j+k)*Gs;
+  const x0=x-i+t,y0=y-j+t,z0=z-k+t;let i1,j1,k1,i2,j2,k2;
+  if(x0>=y0){if(y0>=z0){i1=1;j1=0;k1=0;i2=1;j2=1;k2=0}else if(x0>=z0){i1=1;j1=0;k1=0;i2=1;j2=0;k2=1}else{i1=0;j1=0;k1=1;i2=1;j2=0;k2=1}}
+  else{if(y0<z0){i1=0;j1=0;k1=1;i2=0;j2=1;k2=1}else if(x0<z0){i1=0;j1=1;k1=0;i2=0;j2=1;k2=1}else{i1=0;j1=1;k1=0;i2=1;j2=1;k2=0}}
+  const C=[[x0,y0,z0,0,0,0],[x0-i1+Gs,y0-j1+Gs,z0-k1+Gs,i1,j1,k1],[x0-i2+2*Gs,y0-j2+2*Gs,z0-k2+2*Gs,i2,j2,k2],[x0-.5,y0-.5,z0-.5,1,1,1]];
+  let n=0;const ii=i&255,jj=j&255,kk=k&255;
+  for(const [a,b,d,oi,oj,ok] of C){let t2=.6-a*a-b*b-d*d;if(t2<0)continue;const g=G[P[ii+oi+P[jj+oj+P[kk+ok]]]%12];t2*=t2;n+=t2*t2*(g[0]*a+g[1]*b+g[2]*d)}
+  return 32*n};
+const tc=$('#topo'),tx=tc.getContext('2d');let TW,TH,cols,rows,V;const CELL=18;
+const tr=()=>{TW=innerWidth;TH=innerHeight;const d=Math.min(devicePixelRatio||1,1.5);tc.width=TW*d;tc.height=TH*d;tx.setTransform(d,0,0,d,0,0);cols=Math.ceil(TW/CELL)+2;rows=Math.ceil(TH/CELL)+2;V=new Float32Array(cols*rows)};
+tr();addEventListener('resize',tr);
+const LV=[];for(let l=-.84;l<=.84;l+=.14)LV.push(l);
+let tm=0,smx=innerWidth/2,smy=innerHeight/2,lastT=performance.now(),acc=0;
+const frame=now=>{requestAnimationFrame(frame);acc+=now-lastT;lastT=now;if(acc<33)return;acc=0;
+  if(+getComputedStyle(tc).opacity<.02)return;
+  if(!reduce)tm+=.0022;
+  smx=lerp(smx,mx,.06);smy=lerp(smy,my,.06);
+  const sy=scrollY*.0004,f=.00105;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*CELL,y=r*CELL;
+    const dx=x-smx,dy=y-smy,bump=.55*Math.exp(-(dx*dx+dy*dy)/57800);
+    V[r*cols+c]=n3(x*f,y*f+sy,tm)*.95+n3(x*f*2.1,y*f*2.1+sy*2,tm*1.5)*.07+bump}
+  tx.clearRect(0,0,TW,TH);tx.lineWidth=1;
+  const seg=(p1,p2)=>{tx.moveTo(p1[0],p1[1]);tx.lineTo(p2[0],p2[1])};
+  for(const L of LV){tx.strokeStyle=Math.abs(L-.3)<.07?`rgba(${Math.round(212-140*LIGHT)},${Math.round(255-130*LIGHT)},${Math.round(63-50*LIGHT)},${.22-.04*LIGHT})`:`rgba(${Math.round(201-160*LIGHT)},${Math.round(232-180*LIGHT)},${Math.round(106-80*LIGHT)},${.13+.03*LIGHT})`;tx.beginPath();
+    for(let r=0;r<rows-1;r++)for(let c=0;c<cols-1;c++){
+      const a=V[r*cols+c],b=V[r*cols+c+1],d=V[(r+1)*cols+c+1],e=V[(r+1)*cols+c];
+      const k=(a>L?8:0)|(b>L?4:0)|(d>L?2:0)|(e>L?1:0);if(k===0||k===15)continue;
+      const x=c*CELL,y=r*CELL;
+      const T=[x+CELL*(L-a)/(b-a),y],Rr=[x+CELL,y+CELL*(L-b)/(d-b)],B=[x+CELL*(L-e)/(d-e),y+CELL],Lf=[x,y+CELL*(L-a)/(e-a)];
+      switch(k){case 1:case 14:seg(Lf,B);break;case 2:case 13:seg(B,Rr);break;case 3:case 12:seg(Lf,Rr);break;case 4:case 11:seg(T,Rr);break;
+        case 5:seg(Lf,T);seg(B,Rr);break;case 6:case 9:seg(T,B);break;case 7:case 8:seg(Lf,T);break;case 10:seg(T,Rr);seg(Lf,B);break}}
+    tx.stroke()}
+};
+requestAnimationFrame(frame);
 }
-const NS = 'http://www.w3.org/2000/svg';
-function el(tag, attrs, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
+
+/* ---------- HERO VIDEO ---------- */
+const hvw=$('#hvs'),hvs=$$('#hvs .hv'),hudT=$('#hudT'),hudP=$('#hudPlace'),hudV=$('#hudView'),hsegB=$$('#hseg b');
+let hi=0,hT0=performance.now();const HOLD=3000;
+const heroGo=n=>{const prev=hvs[hi];hi=n;const v=hvs[hi];hT0=performance.now();
+  v.play().catch(()=>{});v.classList.add('on');prev.classList.remove('on');
+  setTimeout(()=>{if(prev!==hvs[hi])prev.pause()},1100);hudP.textContent=v.dataset.place;hudV.textContent='VIEW '+v.dataset.view};
+hvs.forEach((v,i)=>v.addEventListener('timeupdate',()=>{if(i!==hi)return;const t=v.currentTime;
+  hudT.textContent='T '+String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(1).padStart(4,'0')}));
+(function heroTick(){requestAnimationFrame(heroTick);if(reduce)return;const k=Math.min(1,(performance.now()-hT0)/HOLD);
+  hsegB.forEach((b,j)=>b.style.transform=`scaleX(${j<hi?1:j===hi?k:0})`);
+  if(k>=1&&hvs[(hi+1)%hvs.length].readyState>=2)heroGo((hi+1)%hvs.length)})();
+let hx=0,hy=0;(function par(){hx=lerp(hx,(mx/innerWidth-.5)*-18,.05);hy=lerp(hy,(my/innerHeight-.5)*-12,.05);hvw.style.transform=`translate(${hx}px,${hy}px)`;requestAnimationFrame(par)})();
+if(reduce){hvs[0].removeAttribute('autoplay');hvs[0].pause()}
+
+/* ---------- RADAR PEOPLE ---------- */
+const RP=[[30,62,'UP','#e8e4da'],[38,74,'UP','#ff7a59'],[47,84,'UP','#5aa9ff'],[60,79,'UP','#c084fc'],[68,66,'UP','#f0c040'],[24,46,'UP','#7ae0c0'],[76,50,'LYING','#ff5c8a'],[55,92,'FALL','#d4ff3f'],[16,70,'UP','#9aa39a'],[82,76,'UP','#5aa9ff']];
+const CC={UP:'var(--green)',LYING:'var(--blue)',FALL:'var(--red)'};
+$('#radar').innerHTML=RP.map(([x,y,st,sh],i)=>`<i class="rp${st==='FALL'?' fall':''}" style="left:${x}%;top:${y}%;--c:${CC[st]};--s:${sh};--d:${5+i%4*1.7}s;--x:${(i%3-1)*18}px;--y:${(i%2?-1:1)*12}px"><b>#${11+i} ${st}</b></i>`).join('');
+
+/* ---------- STATES sticky ---------- */
+const stSec=$('#states'),person=$('#person'),bbox=$('#bbox'),bT=$('#bboxT'),ping=$('#ping'),card=$('#camCard'),camState=$('#camState'),tBar=$('#tBar'),tVal=$('#tVal'),tLbl=$('#tLbl'),timer=$('#camTimer'),kp=$('#kp');
+const lis=$$('#stList li'),progs=$$('#stProg b');
+const SC=[['UP','var(--green)'],['FALL?','var(--amber)'],['FALL','var(--red)'],['LYING','var(--blue)'],['CHECK','var(--blue)']];
+let stAuto=matchMedia('(max-width:900px)').matches,autoP=0;
+function renderStates(pr){ // pr 0..1
+  const seg=Math.min(4,Math.floor(pr*5)),lp=pr*5-seg; // local progress
+  lis.forEach((l,i)=>l.classList.toggle('on',i===seg));
+  progs.forEach((b,i)=>b.style.transform=`scaleX(${i<seg?1:i===seg?lp:0})`);
+  let ang=0,col=SC[seg][1],label=SC[seg][0],tv=0,tmax=4,tl='LYING',bob=0;
+  if(seg===0){ang=0;bob=Math.sin(lp*Math.PI*6)*3;tl='STANDING';tv=0}
+  if(seg===1){ang=-90*ease(clamp(lp*2.2,0,1));tv=4*clamp((lp-.45)/.55,0,1)}
+  if(seg===2){ang=-90;tv=4}
+  if(seg===3){ang=-90*clamp(lp*1.1,0,1);tl='LAY DOWN SLOWLY';tv=0;tmax=4}
+  if(seg===4){ang=-90;tl='NOT MOVING';tmax=10;tv=10*clamp(lp*1.15,0,1)}
+  person.setAttribute('transform',`translate(0 ${bob}) rotate(${ang} 430 450)`);
+  // bbox: rotate figure extents around the feet pivot (430,450)
+  const k=Math.abs(ang)/90,rad=ang*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad);
+  const pts=[[400,282],[460,282],[400,452],[460,452]].map(([x,y])=>[430+(x-430)*cs-(y-450)*sn,450+bob+(x-430)*sn+(y-450)*cs]);
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const bx=Math.min(...xs)-6,by=Math.min(...ys)-6,bw=Math.max(...xs)-bx+6,bh=Math.max(...ys)-by+6;
+  bbox.setAttribute('x',bx);bbox.setAttribute('y',by);bbox.setAttribute('width',bw);bbox.setAttribute('height',bh);
+  bbox.style.stroke=col;bT.style.fill=col;bT.setAttribute('x',bx);bT.setAttribute('y',by-8);bT.textContent=`#7 ${label}`;
+  ping.setAttribute('transform',`translate(${bx+bw/2-430} ${by+bh/2-430})`);
+  kp.style.opacity=seg===4||seg===3?.35:1;
+  ping.setAttribute('opacity',seg===2?1:0);
+  card.classList.toggle('show',seg===2);
+  camState.textContent='STATE · '+label;camState.style.color=col;
+  timer.style.color=col;tLbl.textContent=tl;tBar.style.width=(tv/tmax*100)+'%';tVal.textContent=`${tv.toFixed(1)} / ${tmax.toFixed(1)} s`;
 }
-// круг в горизонтальной плоскости в изометрии = эллипс rx = 1.2247r, ry = 0.7071r
-function circle(g, P, s, x, y, z, r, cls) {
-  const [X, Y] = P(x, y, z);
-  return el('ellipse', { cx: X, cy: Y, rx: 1.2247 * r * s, ry: 0.7071 * r * s, class: cls || 'w' }, g);
-}
-// сплошной цилиндр (низ, бок, верх)
-function cylinder(g, P, s, x, y, z1, z2, r, cls) {
-  const [X1, Y1] = P(x, y, z1), [, Y2] = P(x, y, z2);
-  const rx = 1.2247 * r * s, ry = 0.7071 * r * s;
-  el('ellipse', { cx: X1, cy: Y1, rx, ry, class: cls || 'wb' }, g);
-  el('rect', { x: X1 - rx, y: Y2, width: 2 * rx, height: Y1 - Y2, class: 'nf' }, g);
-  el('line', { x1: X1 - rx, y1: Y1, x2: X1 - rx, y2: Y2, class: cls === 'gf' ? 'w g' : 'w' }, g);
-  el('line', { x1: X1 + rx, y1: Y1, x2: X1 + rx, y2: Y2, class: cls === 'gf' ? 'w g' : 'w' }, g);
-  return el('ellipse', { cx: X1, cy: Y2, rx, ry, class: cls || 'wb' }, g);
-}
-function line(g, P, a, b, cls) {
-  const [x1, y1] = P(...a), [x2, y2] = P(...b);
-  return el('line', { x1, y1, x2, y2, class: cls || 'w' }, g);
-}
-function poly(g, P, pts, cls) {
-  return el('polygon', { points: pts.map(p => P(...p).join(',')).join(' '), class: cls || 'wb' }, g);
-}
-function label(g, x, y, tx, ty, text, gold) {
-  el('polyline', { points: `${x},${y} ${tx - 6},${ty} ${tx},${ty}`, class: 'w', 'stroke-dasharray': '2 3' }, g);
-  el('circle', { cx: x, cy: y, r: 2.5, fill: gold ? '#F2B134' : '#AEB7C6' }, g);
-  const t = el('text', { x: tx + 6, y: ty + 4, class: 'lbl' + (gold ? ' lbl-g' : '') }, g);
-  t.textContent = text;
-}
+function stScroll(){if(stAuto)return;const r=stSec.getBoundingClientRect();const pr=clamp(-r.top/(r.height-innerHeight),0,.999);renderStates(pr)}
+if(stAuto){setInterval(()=>{autoP=(autoP+.004)%1;renderStates(autoP)},40)}
+renderStates(0);
 
-/* ---------- разобранный дрон: фото + схема электроники, подсказка при наведении ---------- */
-(function drone() {
-  const svg = document.getElementById('drone');
-  if (!svg) return;
-  const PARTS = {
-    props:   { k: 'ДВИЖЕНИЕ', t: 'Винты', d: 'Создают подъёмную силу.' },
-    motors:  { k: 'ДВИЖЕНИЕ', t: 'Бесколлекторные моторы', d: 'Крутят винты, по одному на луч.' },
-    arms:    { k: 'КОНСТРУКЦИЯ', t: 'Складные лучи', d: 'Складываются — дрон помещается в рюкзак.' },
-    body:    { k: 'КОНСТРУКЦИЯ', t: 'Корпус', d: 'Внутри вся электроника.' },
-    battery: { k: 'ПИТАНИЕ', t: 'Аккумулятор', d: 'Питает весь дрон.' },
-    gps:     { k: 'НАВИГАЦИЯ', t: 'Модуль GPS', d: 'Дрон знает, где он, и держит точку.' },
-    fc:      { k: 'МОЗГ ПОЛЁТА', t: 'Полётный контроллер', d: 'Держит дрон ровно в воздухе.' },
-    esc:     { k: 'ПИТАНИЕ', t: 'Регуляторы моторов (ESC)', d: 'Управляют скоростью моторов.' },
-    vtx:     { k: 'СВЯЗЬ', t: 'Модуль видеосвязи', d: 'Передаёт картинку оператору.' },
-    camera:  { k: 'ГЛАЗ QYRANEYE', t: 'Камера 4K на подвесе', d: 'Снимает людей сверху. Это видео анализирует QyranEye.' },
-  };
-  // направления корпуса на фото: вдоль (нос → хвост) и поперёк
-  const U = [0.707, -0.707], V = [0.988, 0.154], C0 = [282, 205];
-  const pt = (c, a, b) => [c[0] + a * U[0] + b * V[0], c[1] + a * U[1] + b * V[1]];
-  const ps = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-  function quad(g, c, L, W, cls) { return el('polygon', { points: ps([pt(c, L, W), pt(c, L, -W), pt(c, -L, -W), pt(c, -L, W)]), class: cls || 'wb' }, g); }
-  // плита/коробка толщиной t (по экрану вниз)
-  function slab(g, c, L, W, t) {
-    const top = [pt(c, L, W), pt(c, L, -W), pt(c, -L, -W), pt(c, -L, W)];
-    const bot = top.map(p => [p[0], p[1] + t]);
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      el('polygon', { points: ps([top[i], top[j], bot[j], bot[i]]), class: 'wb' }, g);
-    }
-    el('polygon', { points: ps(top), class: 'wb' }, g);
-  }
-  function part(key, off) {
-    const g = el('g', { class: 'part', 'data-key': key }, svg);
-    g.dataset.off = off;
-    return g;
-  }
-  function img(g, src) { el('image', { href: src, x: 0, y: 0, width: 600, height: 500 }, g); }
-  function tag(g, x, y, tx, ty, text, gold) { label(g, x, y, tx, ty, text, gold); }
+/* ---------- PIPELINE horizontal ---------- */
+const pipe=$('#pipeline'),rail=$('#rail'),pBar=$('#pipeBar');
+function pipeScroll(){if(matchMedia('(max-width:900px)').matches){rail.style.transform='';return}
+  const r=pipe.getBoundingClientRect();const pr=clamp(-r.top/(r.height-innerHeight),0,1);
+  const max=rail.scrollWidth-innerWidth+Math.max(24,(innerWidth-1320)/2)+24;
+  rail.style.transform=`translate3d(${-max*pr}px,0,0)`;pBar.style.width=pr*100+'%'}
 
-  // направляющая линия через всю стопку
-  el('line', { x1: C0[0], y1: C0[1] - 300, x2: C0[0], y2: C0[1] + 150, class: 'w', 'stroke-dasharray': '2 5', opacity: .5 }, svg);
+/* ---------- drone parallax + view toggle ---------- */
+const dImg=$('#droneImg'),dSt=$('#droneStage');
+dSt.addEventListener('mousemove',e=>{const r=dSt.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;dImg.style.transform=`perspective(900px) rotateY(${x*18}deg) rotateX(${-y*14}deg)`});
+dSt.addEventListener('mouseleave',()=>dImg.style.transform='');
+$$('#views button').forEach(b=>b.addEventListener('click',()=>{$$('#views button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  dImg.style.transform=b.dataset.v==='nadir'?'perspective(900px) rotateX(38deg)':''}));
 
-  // корпус (фото без винтов и камеры) + невидимые зоны для наведения
-  const body = part('body', 0);
-  img(body, 'assets/drone_body.png');
-  el('polygon', { points: '172,265 232,183 296,160 345,170 358,195 330,300 285,305 178,290', class: 'hit' }, body);
-  tag(body, 200, 280, 40, 350, 'КОРПУС');
-  const arms = part('arms', 0);
-  [[190, 150, 245, 185], [360, 182, 470, 160], [45, 270, 178, 262], [325, 285, 455, 312]].forEach(([a, b, c, d]) =>
-    el('line', { x1: a, y1: b, x2: c, y2: d, class: 'hit hit-line' }, arms));
-  tag(arms, 110, 267, 40, 400, 'СКЛАДНЫЕ ЛУЧИ');
-  const motors = part('motors', 0);
-  [[185, 138, 17], [488, 152, 16], [25, 258, 20], [472, 300, 21]].forEach(([x, y, r]) =>
-    el('circle', { cx: x, cy: y, r, class: 'hit' }, motors));
-  tag(motors, 493, 300, 530, 350, 'МОТОРЫ');
+/* ---------- manifesto + scroll loop ---------- */
+function manScroll(){const r=man.getBoundingClientRect();const pr=clamp((innerHeight*.85-r.top)/(r.height+innerHeight*.35),0,1);
+  const n=Math.floor(pr*words.length*1.05);words.forEach((w,i)=>w.classList.toggle('on',i<n))}
+const road=$('#road');new IntersectionObserver(e=>{if(e[0].isIntersecting)road.classList.add('in')},{threshold:.4}).observe(road);
+let ticking=false;function onScroll(){if(ticking)return;ticking=true;requestAnimationFrame(()=>{stScroll();pipeScroll();manScroll();ticking=false})}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',()=>{stAuto=matchMedia('(max-width:900px)').matches;onScroll()});onScroll();
 
-  // камера на подвесе — опускается вниз
-  const cam = part('camera', 110);
-  img(cam, 'assets/drone_camera.png');
-  el('circle', { cx: 232, cy: 319, r: 15, fill: 'none', stroke: '#F2B134', 'stroke-width': 1.5 }, cam);
-  el('rect', { x: 200, y: 292, width: 70, height: 52, class: 'hit' }, cam);
-  tag(cam, 266, 322, 360, 380, 'КАМЕРА 4K · ПОДВЕС', true);
+/* ---------- cases video ---------- */
+$$('.case').forEach(c=>{const v=c.querySelector('video');
+  c.addEventListener('mouseenter',()=>{if(!v.src)v.src=c.dataset.v;v.play().then(()=>c.classList.add('playing')).catch(()=>{})});
+  c.addEventListener('mouseleave',()=>{v.pause();c.classList.remove('playing')});
+  c.addEventListener('click',()=>{v.pause();const lv=$('#lbv');lv.src=c.dataset.v;$('#lb').classList.add('open');lv.play().catch(()=>{})});
+});
+const closeLb=()=>{$('#lb').classList.remove('open');$('#lbv').pause()};
+$('#lbx').addEventListener('click',closeLb);$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')closeLb()});addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 
-  // электроника (схема) — поднимается из корпуса
-  const esc = part('esc', -62);
-  slab(esc, C0, 52, 26, 4);
-  for (const [a, b] of [[34, 15], [34, -15], [-34, 15], [-34, -15]]) {
-    quad(esc, pt(C0, a, b), 7, 5, 'wb');
-    const e = pt(C0, a * 1.9, b * 2.6), s = pt(C0, a, b);
-    el('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1], class: 'w', 'stroke-dasharray': '3 3' }, esc);
-  }
-  quad(esc, C0, 14, 8, 'w');
-  quad(esc, C0, 52, 26, 'hit');
-  tag(esc, ...pt(C0, -52, 26), 420, C0[1] - 12, 'РЕГУЛЯТОРЫ ESC');
 
-  const fc = part('fc', -122);
-  slab(fc, C0, 56, 28, 4);
-  quad(fc, C0, 16, 11, 'wb');                       // процессор
-  quad(fc, pt(C0, 8, 0), 6, 4, 'w');
-  quad(fc, pt(C0, 32, -14), 6, 6, 'gf');            // IMU: гироскоп + акселерометр
-  for (const b of [-20, -12, 12, 20]) {
-    const s = pt(C0, -16, b * .5), e = pt(C0, -48, b);
-    el('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1], class: 'w' }, fc);
-  }
-  for (const a of [-40, -30, 26, 44]) { const p = pt(C0, a, 20); el('circle', { cx: p[0], cy: p[1], r: 2, class: 'w' }, fc); }
-  quad(fc, C0, 56, 28, 'hit');
-  tag(fc, ...pt(C0, -56, 28), 420, C0[1] - 12, 'ПОЛЁТНЫЙ КОНТРОЛЛЕР');
-
-  const vtx = part('vtx', -178);
-  slab(vtx, C0, 46, 24, 4);
-  slab(vtx, pt(C0, 6, 0), 26, 14, 6);              // экран модуля
-  for (const s of [1, -1]) {
-    const a = pt(C0, -44, 20 * s), b = pt(C0, -86, 46 * s);
-    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'w' }, vtx);
-    el('circle', { cx: b[0], cy: b[1], r: 3, class: 'wb' }, vtx);
-  }
-  quad(vtx, C0, 46, 24, 'hit');
-  tag(vtx, ...pt(C0, -46, 24), 420, C0[1] - 12, 'ВИДЕОСВЯЗЬ');
-
-  const gps = part('gps', -228);
-  slab(gps, C0, 26, 26, 4);
-  slab(gps, C0, 15, 15, 4);                         // керамическая антенна
-  const gc = pt(C0, 0, 0); el('circle', { cx: gc[0], cy: gc[1] - 0, r: 3, class: 'w g' }, gps);
-  quad(gps, C0, 26, 26, 'hit');
-  tag(gps, ...pt(C0, -26, 26), 420, C0[1] - 12, 'GPS');
-
-  const bat = part('battery', -286);
-  slab(bat, C0, 50, 27, 16);
-  for (const a of [-6, 2, 10, 18]) { const p = pt(C0, a, -10); el('circle', { cx: p[0], cy: p[1], r: 2.4, class: 'w g' }, bat); }
-  for (const a of [-40, -32, -24]) { const s = pt(C0, a, -20), e = pt(C0, a, 20); el('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1], class: 'w' }, bat); }
-  quad(bat, C0, 50, 27, 'hit');
-  tag(bat, ...pt(C0, -50, 27), 420, C0[1] - 12, 'АККУМУЛЯТОР');
-
-  // винты (фото) — выше всех
-  const props = part('props', -300);
-  img(props, 'assets/drone_props.png');
-  [[[58,166],[58,150],[160,112],[170,106],[200,102],[294,74],[298,90],[205,124],[195,124],[168,128],[166,136],[150,148],[70,174]],
-   [[426,86],[440,82],[485,120],[500,126],[545,143],[568,185],[560,198],[528,182],[503,162],[498,148],[476,138],[426,98]],
-   [[0,180],[16,180],[38,218],[31,229],[10,233],[0,226]],
-   [[324,322],[328,310],[420,280],[455,266],[470,260],[590,226],[600,236],[495,272],[476,280],[456,284],[420,302],[338,332]]]
-    .forEach(p => el('polygon', { points: ps(p), class: 'hit' }, props));
-  tag(props, 110, 140, 40, 50, 'ВИНТЫ');
-
-  // электроника поверх винтов, чтобы наведение попадало в платы
-  svg.append(esc, fc, vtx, gps, bat);
-
-  /* разборка при загрузке */
-  const groups = [...svg.querySelectorAll('.part')];
-  let e = 0;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function apply() { groups.forEach(g => g.setAttribute('transform', `translate(0 ${(+g.dataset.off * e).toFixed(1)})`)); }
-  function start() {
-    if (reduce) { e = 1; apply(); return; }
-    const t0 = performance.now();
-    (function tick(t) {
-      const k = Math.min(1, (t - t0) / 1400); e = 1 - Math.pow(1 - k, 3); apply();
-      if (k < 1) requestAnimationFrame(tick);
-    })(t0);
-  }
-  apply();
-  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { start(); o.disconnect(); } }).observe(svg);
-
-  /* подсказка */
-  const wrap = document.getElementById('drone-wrap'), tip = document.getElementById('tip');
-  let cur = null;
-  /* плавное следование: подсказка догоняет курсор (lerp) */
-  let tx = 0, ty = 0, px = 0, py = 0, raf = 0, fresh = true;
-  tip.classList.remove('hidden');
-  tip.style.opacity = '0';
-  tip.style.transition = 'opacity .18s ease';
-  function loop() {
-    px += (tx - px) * 0.18; py += (ty - py) * 0.18;
-    tip.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
-    raf = (Math.abs(tx - px) > 0.3 || Math.abs(ty - py) > 0.3) ? requestAnimationFrame(loop) : 0;
-  }
-  function show(g, ev) {
-    if (cur !== g) {
-      if (cur) cur.classList.remove('on');
-      cur = g; g.classList.add('on'); svg.classList.add('hovering');
-      const p = PARTS[g.dataset.key];
-      tip.querySelector('#tip-k').textContent = p.k;
-      tip.querySelector('#tip-t').textContent = p.t;
-      tip.querySelector('#tip-d').textContent = p.d;
-      tip.style.opacity = '1';
-    }
-    const r = wrap.getBoundingClientRect();
-    let x = ev.clientX - r.left + 18, y = ev.clientY - r.top + 18;
-    x = Math.min(x, r.width - tip.offsetWidth - 4); if (x < 4) x = 4;
-    if (y + tip.offsetHeight > r.height) y = ev.clientY - r.top - tip.offsetHeight - 18;
-    tx = x; ty = y;
-    if (fresh) { px = x; py = y; fresh = false; }
-    if (!raf) raf = requestAnimationFrame(loop);
-  }
-  function hide() { if (cur) cur.classList.remove('on'); cur = null; svg.classList.remove('hovering'); tip.style.opacity = '0'; fresh = true; }
-  groups.forEach(g => {
-    g.addEventListener('pointermove', ev => show(g, ev));
-    g.addEventListener('pointerdown', ev => show(g, ev));
+/* ---------- camera wall ---------- */
+(()=>{const wall=$('#wall');if(!wall)return;const cams=$$('#wall .wcam');let vis=false,count=0;
+  const log=$('#wLog'),pad=n=>String(n).padStart(2,'0');
+  const clock=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+  setInterval(()=>{$('#wClock').textContent=clock();if(!vis)return;cams.forEach(c=>{const v=c.querySelector('video');const t=v.currentTime||0;c.querySelector('.tc').textContent='00:'+pad(Math.floor(t))+'.'+Math.floor(t%1*10)})},200);
+  cams.forEach(c=>{const v=c.querySelector('video'),al=parseFloat(c.dataset.alarm);
+    if(!isNaN(al)){let fired=false;
+      v.addEventListener('timeupdate',()=>{if(!fired&&v.currentTime>=al){fired=true;v.pause();c.classList.add('alarm');c.querySelector('.st').textContent=c.dataset.label;$('#wCount').textContent=$$('#wall .wcam.alarm').length;
+        const idle=log.querySelector('.idle');if(idle)idle.remove();const r=document.createElement('div');r.className='row';r.innerHTML=`<span>${clock()}</span><span>CAM ${c.dataset.n} · ${c.dataset.name}</span><b>FALL</b><span>operator notified</span>`;log.prepend(r);while(log.children.length>3)log.lastChild.remove();
+        setTimeout(()=>{c.classList.remove('alarm');$('#wCount').textContent=$$('#wall .wcam.alarm').length;c.querySelector('.st').textContent='WATCHING';v.currentTime=0;fired=false;if(vis)v.play().catch(()=>{})},3200)}});
+      v.addEventListener('ended',()=>{v.currentTime=0;if(vis)v.play().catch(()=>{})});
+      c.addEventListener('click',()=>{const lv=$('#lbv');lv.src=c.dataset.v;$('#lb').classList.add('open');lv.play().catch(()=>{})})
+    }else c.addEventListener('click',()=>{const lv=$('#lbv');lv.src=c.dataset.v;$('#lb').classList.add('open');lv.play().catch(()=>{})});
   });
-  svg.addEventListener('pointerleave', hide);
-  document.addEventListener('pointerdown', ev => { if (!svg.contains(ev.target)) hide(); });
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;cams.forEach((c,i)=>{const v=c.querySelector('video');
+    if(vis){if(!v.getAttribute('src'))v.src=c.dataset.v;if(!c.classList.contains('alarm'))setTimeout(()=>v.play().catch(()=>{}),i*120)}else v.pause()})},{threshold:.12}).observe(wall);
 })();
 
-/* ---------- шапка: тёмный фон после прокрутки ---------- */
-(function () {
-  const hdr = document.getElementById('hdr');
-  const on = () => {
-    const s = window.scrollY > 20;
-    ['bg-ink/85', 'backdrop-blur', 'border-line'].forEach(c => hdr.classList.toggle(c, s));
-    hdr.classList.toggle('border-transparent', !s);
-  };
-  window.addEventListener('scroll', on, { passive: true }); on();
+/* ---------- MVP scrubbed frames ---------- */
+(()=>{const sc=$('#mvScroll');if(!sc)return;const cv=$('#mvCv'),cx=cv.getContext('2d'),st=$('.mvp-stick'),N=89,imgs=new Array(N);let loaded=false,last=-1,cur=0,mob=matchMedia('(max-width:900px)').matches,t0=0;
+  const load=()=>{if(loaded)return;loaded=true;const order=[0,44,88,26,58,13,70];for(let i=0;i<N;i++)if(!order.includes(i))order.push(i);
+    order.forEach(i=>{const im=new Image();im.onload=()=>{imgs[i]=im;if(i===0||Math.abs(i-cur)<3)draw(cur,true)};im.src='assets/chad_seq/'+String(i).padStart(3,'0')+'.jpg'})};
+  new IntersectionObserver(e=>{if(e[0].isIntersecting)load()},{rootMargin:'1200px 0px'}).observe(sc);
+  function draw(i,force){if(i===last&&!force)return;let k=i,d=0;while(!imgs[k]&&d<N){d++;k=imgs[i-d]?i-d:imgs[i+d]?i+d:k}if(!imgs[k])return;cx.drawImage(imgs[k],0,0,1024,576);last=i}
+  function setP(p){p=Math.max(0,Math.min(1,p));const t=5+p*11,i=Math.round((t-5)/0.125);cur=Math.min(N-1,i);draw(cur);
+    $('#mvTc').textContent='t=00:'+String(Math.floor(t)).padStart(2,'0')+'.'+Math.floor(t%1*10);$('#mvBar').style.width=(p*100)+'%';
+    const k=t<8.21?0:t<12.28?1:2;$$('#mvSteps li').forEach((li,j)=>{li.classList.toggle('on',j===k);li.classList.toggle('done',j<k)});
+    $('#mvCd').style.width=(k===0?0:k===1?(t-8.21)/4.07*100:100)+'%';st.classList.toggle('f',k===2);$('#mvHint').style.opacity=p>.03?0:1}
+  function onS(){if(mob)return;const r=sc.getBoundingClientRect(),h=sc.offsetHeight-innerHeight;setP(-r.top/h)}
+  addEventListener('scroll',()=>requestAnimationFrame(onS),{passive:true});addEventListener('resize',()=>{mob=matchMedia('(max-width:900px)').matches;onS()});onS();
+  // mobile: plays by itself when visible
+  let mv=false;new IntersectionObserver(e=>{mv=e[0].isIntersecting},{threshold:.3}).observe(cv);
+  (function loop(ts){if(mob&&mv){if(!t0)t0=ts;const c=((ts-t0)/1000)%14;setP(Math.min(1,c/11))}requestAnimationFrame(loop)})(0);
 })();
 
-/* ---------- этапы ---------- */
-const PHASES = [
-  { k: 'ВИДЕО С ДРОНА', t: 'Видео с дрона',
-    d: 'Дрон снимает территорию под углом. Лучше всего QyranEye работает под углом 30–60°; строго сверху даёт только подсказки CHECK, без тревог. QyranEye принимает записанное видео MP4/MOV до 4K, уменьшает кадр до 1080p и считает время по номеру кадра.',
-    pw: 'ГОТОВОЕ: OPENCV · НАШЕ: VIDEO_PIPELINE.PY',
-    sp: ['Любой дрон: MP4/MOV до 4K', 'Уменьшение кадра до 1080p', 'Ракурс «под углом» / «сверху» указывается обязательно'] },
-  { k: 'ПОИСК ЛЮДЕЙ', t: 'Поиск людей',
-    d: 'Нейросеть YOLO26s находит каждого человека в кадре. Чтобы не терять маленькие фигуры, мы режем кадр на куски и фильтруем лишние рамки.',
-    pw: 'ГОТОВОЕ: YOLO26S (ULTRALYTICS) · НАШЕ: ПОРОГИ, НАРЕЗКА, ФИЛЬТРЫ',
-    sp: ['Только класс «человек»', 'Нарезка кадра для мелких людей', 'Фильтры ложных рамок'] },
-  { k: 'ТРЕКИНГ', t: 'Номер каждому — даже когда дрон летит',
-    d: 'Трекер BoT-SORT даёт каждому человеку постоянный номер. Сдвиг камеры считается по фону, и наш класс CameraAwareBotSort передаёт его в логику падения: движение дрона не путается с движением человека.',
-    pw: 'ГОТОВОЕ: BOT-SORT, GMC · НАШЕ: CAMERAAWAREBOTSORT',
-    sp: ['Постоянный номер «человек #N»', 'Поправка на движение дрона', 'Сдвиг камеры передаётся логике'] },
-  { k: 'ПОЗА', t: 'Стоит, переход или лежит',
-    d: 'Сравниваем форму рамки с этим же человеком, когда он стоял. У крупных людей под углом находим точки тела на увеличенной вырезке: так «присел» отличается от «лежит».',
-    pw: 'ГОТОВОЕ: YOLO26N-POSE · НАШЕ: ВЫРЕЗКА, УГОЛ ТУЛОВИЩА, POSE_CLS.PT',
-    sp: ['Форма рамки против «этот же человек стоя»', 'Точки тела на вырезке 384 px (люди от 80 px)', 'Своя нейросеть позы, обучена на Okutama-Action', 'Сглаживание 0.5 с: шумный кадр не считается'] },
-  { k: 'ЛОГИКА ПАДЕНИЯ', t: 'Логика падения — прозрачные правила',
-    d: 'Не чёрный ящик, а конечный автомат fall_logic.py. Каждый порог в config.yaml объяснён, поэтому каждую тревогу можно разобрать по шагам.',
-    pw: 'ПОЛНОСТЬЮ НАШЕ: FALL_LOGIC.PY + CONFIG.YAML',
-    sp: ['UP → FALL? → FALL / LYING / CHECK', 'Лежит ≥ 4 с и в ≥ 70 % кадров', 'Номер трека виден ≥ 2 с', 'Лёг сам — LYING, без тревоги', 'Лежит без движения 10 с — сигнал CHECK'] },
-  { k: 'ТРЕВОГА И ОТЧЁТ', t: 'Тревога с кадром и временем',
-    d: 'Дашборд оператора показывает итог: число тревог, видео с рамками, шкалу времени и карточку каждого события. Всё можно выгрузить в CSV.',
-    pw: 'ГОТОВОЕ: FLASK · НАШЕ: WEB/APP.PY, ИНТЕРФЕЙС',
-    sp: ['Видео с цветными рамками', 'Карточка: когда упал, через сколько тревога, скорость', 'CSV тревог FALL и сигналов CHECK', 'Решение принимает человек'] },
-  { k: 'БЕЗОПАСНОСТЬ', t: 'Безопасность и приватность', id: 'privacy',
-    d: 'Видео людей — чувствительные данные. Поэтому всё обрабатывается на ноутбуке команды, а система не определяет, кто перед ней.',
-    pw: 'ЛОКАЛЬНО · 127.0.0.1 · БЕЗ РАСПОЗНАВАНИЯ ЛИЦ',
-    sp: ['Видео никуда не отправляется', 'Интернет — только для первой загрузки моделей', 'Веб-демо доступно только на этом компьютере', 'В плане: автоудаление видео и размытие лиц'] },
-];
+/* ---------- compare slider ---------- */
+(()=>{const b=$('#cmpBox');if(!b)return;let drag=false,touched=false;
+  const set=x=>{x=Math.max(0,Math.min(100,x));b.style.setProperty('--x',x+'%');b.setAttribute('aria-valuenow',Math.round(x))};
+  const fromE=e=>{const r=b.getBoundingClientRect();set((e.clientX-r.left)/r.width*100)};
+  b.addEventListener('pointerdown',e=>{drag=true;touched=true;b.setPointerCapture(e.pointerId);fromE(e)});
+  b.addEventListener('pointermove',e=>{if(drag)fromE(e)});
+  b.addEventListener('pointerup',()=>drag=false);b.addEventListener('pointercancel',()=>drag=false);
+  b.addEventListener('keydown',e=>{const v=parseFloat(b.style.getPropertyValue('--x'))||30;if(e.key==='ArrowLeft'){set(v-5);e.preventDefault()}if(e.key==='ArrowRight'){set(v+5);e.preventDefault()}});
+  new IntersectionObserver((es,o)=>{if(!es[0].isIntersecting)return;o.disconnect();const s=performance.now();
+    (function an(n){if(touched)return;const k=Math.min(1,(n-s)/2200);set(30+Math.sin(k*Math.PI*2)*22*(1-k*.4));if(k<1)requestAnimationFrame(an);else set(30)})(s)},{threshold:.5}).observe(b);
+})();
 
-(function drawPhases() {
-  const nav = document.getElementById('phase-nav');
-  const wrap = document.getElementById('phases');
-  const items = [...PHASES.map(p => p.k), 'FAQ'];
-  items.forEach((k, i) => {
-    const li = document.createElement('li');
-    li.innerHTML = `<a href="${i < PHASES.length ? '#phase-' + (i + 1) : '#faq'}" data-i="${i}"
-      class="flex gap-4 border-b border-line px-4 py-3 text-mute transition hover:text-white last:border-b-0">
-      <span class="w-5 shrink-0">${String(i + 1).padStart(2, '0')}</span><span>${k}</span></a>`;
-    nav.appendChild(li);
-  });
-  PHASES.forEach((p, i) => {
-    const n = i + 1;
-    const card = document.createElement('article');
-    card.id = p.id || 'phase-' + n;
-    if (p.id) card.insertAdjacentHTML('afterbegin', `<span id="phase-${n}" class="block -translate-y-24"></span>`);
-    card.dataset.i = i;
-    card.className = 'phase scroll-mt-28 rounded-md border border-line bg-panel p-6';
-    card.innerHTML += `
-      <p class="tag-dot font-mono text-[11px] tracking-[.16em] text-mute">ЭТАП ${n}</p>
-      <h3 class="mt-4 font-serif text-[1.75rem] leading-tight">${p.t}</h3>
-      <p class="mt-4 text-sm leading-relaxed text-mute">${p.d}</p>
-      <p class="mt-5 inline-block rounded border border-gold/50 px-2.5 py-1.5 font-mono text-[10px] tracking-[.12em] text-gold">${p.pw}</p>
-      <p class="mt-6 font-mono text-[11px] tracking-[.16em] text-mute">ЧТО ВНУТРИ</p>
-      <ul class="mt-2 divide-y divide-line border-y border-line text-sm">
-        ${p.sp.map((s, j) => `<li class="flex gap-6 py-3"><span class="w-6 shrink-0 font-mono text-mute">${n}.${j + 1}</span><span>${s}</span></li>`).join('')}
-      </ul>`;
-    wrap.appendChild(card);
-  });
-
-  /* стопка пластин: верх = этап 1, данные идут вниз */
-  const svg = document.getElementById('stack');
-  const s = 1, P = iso(280, 300, s), R = 135, GAP = 34, H = 8;
-  const plates = [];
-  for (let i = PHASES.length - 1; i >= 0; i--) {
-    const z = (PHASES.length - 1 - i) * GAP - 100;
-    const g = el('g', { class: 'plate' }, svg);
-    cylinder(g, P, s, 0, 0, z, z + H, R);
-    circle(g, P, s, 0, 0, z + H, R * .66, 'w');
-    circle(g, P, s, 0, 0, z + H, R * .2, 'w');
-    for (const a of [0, 1, 2, 3]) {
-      const ang = a * Math.PI / 2 + Math.PI / 4;
-      line(g, P, [Math.cos(ang) * R * .2, Math.sin(ang) * R * .2, z + H], [Math.cos(ang) * R * .66, Math.sin(ang) * R * .66, z + H]);
-    }
-    const [lx, ly] = P(R * .707, -R * .707, z + H / 2);
-    const t = el('text', { x: lx + 18, y: ly + 4, class: 'lbl' }, g);
-    t.textContent = String(i + 1).padStart(2, '0');
-    plates[i] = g;
-  }
-  // стрелка «видео входит сверху»
-  const [ix, iy] = P(0, 0, (PHASES.length - 1) * GAP - 100 + H + 150);
-  el('line', { x1: ix, y1: iy - 40, x2: ix, y2: iy + 20, class: 'w g', 'stroke-dasharray': '3 4' }, svg);
-  el('polygon', { points: `${ix - 5},${iy + 14} ${ix + 5},${iy + 14} ${ix},${iy + 24}`, fill: '#F2B134' }, svg);
-  const vt = el('text', { x: ix + 12, y: iy - 28, class: 'lbl lbl-g' }, svg); vt.textContent = 'ВИДЕО';
-
-  function setActive(a) {
-    plates.forEach((g, i) => {
-      // пластины выше активной поднимаются — «разбираем» стопку на активном этапе
-      g.style.transform = `translateY(${i < a ? -78 : i === a ? -22 : 0}px)`;
-      g.querySelectorAll('ellipse, line').forEach(e => e.classList.toggle('g', i === a));
-      g.querySelectorAll('ellipse.wb').forEach(e => e.classList.toggle('gf', i === a));
-      g.querySelector('text').classList.toggle('lbl-g', i === a);
-    });
-    nav.querySelectorAll('a').forEach(x => {
-      const on = +x.dataset.i === a;
-      x.classList.toggle('text-white', on); x.classList.toggle('bg-white/5', on); x.classList.toggle('text-mute', !on);
-    });
-    document.querySelectorAll('.phase').forEach(c => c.classList.toggle('border-gold/60', +c.dataset.i === a));
-  }
-  // активный этап = последняя карточка, верх которой уже выше середины экрана
-  const cards = [...document.querySelectorAll('.phase')];
-  let last = -1;
-  function pick() {
-    let a = 0;
-    cards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * 0.55) a = i; });
-    if (a !== last) { last = a; setActive(a); }
-  }
-  window.addEventListener('scroll', pick, { passive: true });
-  window.addEventListener('resize', pick);
-  pick();
+/* smooth anchor */
+$$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();scrollTo({top:t.getBoundingClientRect().top+scrollY-(a.getAttribute('href')==='#top'?0:20),behavior:'smooth'})}));
+/* ---------- FAQ smooth accordion ---------- */
+$$('.faq details').forEach(d=>{const s=d.querySelector('summary'),a=d.querySelector('.ans');let anim=null;
+  s.addEventListener('click',e=>{e.preventDefault();if(reduce){d.open=!d.open;return}
+    if(anim)anim.cancel();
+    if(!d.open||d.classList.contains('closing')){d.classList.remove('closing');d.open=true;const H=a.scrollHeight;
+      anim=a.animate([{height:'0px',opacity:0,transform:'translateY(-10px)'},{height:H+'px',opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.16,1,.3,1)'});
+      anim.onfinish=()=>{anim=null}}
+    else{d.classList.add('closing');const H=a.offsetHeight;
+      anim=a.animate([{height:H+'px',opacity:1,transform:'none'},{height:'0px',opacity:0,transform:'translateY(-10px)'}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)'});
+      anim.onfinish=()=>{d.open=false;d.classList.remove('closing');anim=null}}})});
 })();
 </script>
 
-<script>
-/* три карточки в шапке: клик по боковой — меняется местами с центральной */
-(() => {
-  const box = document.querySelector('.cards'); if (!box) return;
-  const cards = [...box.querySelectorAll('[data-card]')];
-  const lg = matchMedia('(min-width: 1024px)');
-  const fit = () => { box.style.height = lg.matches ? Math.max(...cards.map(c => c.offsetHeight)) + 48 + 'px' : ''; };
-  fit(); addEventListener('resize', fit); document.fonts && document.fonts.ready.then(fit);
-  const pos = c => ['pos-l','pos-c','pos-r'].find(p => c.classList.contains(p));
-  cards.forEach(c => {
-    c.addEventListener('click', () => {
-      const p = pos(c); if (p === 'pos-c') return;
-      const mid = cards.find(x => x.classList.contains('pos-c'));
-      mid.classList.replace('pos-c', p); c.classList.replace(p, 'pos-c');
-      c.style.setProperty('--tx', '0deg'); c.style.setProperty('--tyl', '0deg');
-    });
-    /* лёгкий наклон к курсору */
-    c.addEventListener('pointermove', e => {
-      if (e.pointerType !== 'mouse') return;
-      const r = c.getBoundingClientRect();
-      const mx = (e.clientX - r.left) / r.width - .5, my = (e.clientY - r.top) / r.height - .5;
-      c.style.setProperty('--tyl', (mx * 6).toFixed(2) + 'deg');
-      c.style.setProperty('--tx', (-my * 6).toFixed(2) + 'deg');
-    });
-    c.addEventListener('pointerleave', () => { c.style.setProperty('--tx', '0deg'); c.style.setProperty('--tyl', '0deg'); });
-  });
-})();
-</script>
+<script src="assets/drone3d.js"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"ba00340a53a84e30b63782dfe8451e32","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
