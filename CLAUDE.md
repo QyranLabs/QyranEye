@@ -1,7 +1,9 @@
 # QyranEye — notes for Claude
 
 Finds people who fall and stay down in recorded drone video (FIMI X8 SE, 5–20 m). Student project, team QyranLabs
-(Yertugan, Zhangir, Nadir): Conrad Challenge (deadline 5 Jan 2027), INFOMATRIX-ASIA 2027 (AI Solutions), Venture KZ.
+(Yertugan, Zhangir, Nadir): Conrad Challenge, Innovation Stage (official deadline 7 Jan 2027, 11:59 pm Central Time =
+8 Jan 10:59 in Kazakhstan; team target 5 Jan; checklist `docs/conrad/README.md`), INFOMATRIX-ASIA 2027 (AI Solutions;
+registration for Kazakhstan teams until 31 Jan 2027, 23:59 Astana; final 25–27 Mar 2027 in Astana), Venture KZ.
 Repo: github.com/QyranLabs/QyranEye, branch `main` (teammates push there too: `web/`, `site/`, `docs/infomatrix/`).
 This file is also read by Claude Desktop (chat, no shell): keep it the single up-to-date summary.
 
@@ -14,7 +16,7 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
 ## Map
 - `main.py` → `video_pipeline.py` (detector, BoT-SORT tracker, keypoints on crops for people ≥ 80 px, video + CSV)
   → `fall_logic.py` (`FallMonitor`: view oblique/nadir, pose zone UP/MID/DOWN from box shape + torso angle,
-  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = still 10 s, or FALL? seen in fragments 10 s (`partly`), or lost after lying ≥ 2 s (`lost`); top-down (nadir) FALL becomes CHECK `nadir` — `nadir_fall_as_check: true`, on since 8 Dec 2026).
+  state machine UP → FALL? → FALL alarm after `lying_alarm_s` 4 s; LYING = lay down slowly; CHECK = lay down (fast or slowly) and still 8 s with no FALL alarm (`lying_check_s`, since 10 Dec 2026; was 10 s; a FALL alarm has priority), or FALL? still 10 s without an alarm (`still_check_s`), or FALL? seen in fragments 10 s (`partly`), or lost after lying ≥ 2 s (`lost`); top-down (nadir) FALL becomes CHECK `nadir` — `nadir_fall_as_check: true`, on since 8 Dec 2026).
 - `config.yaml` — all thresholds. Default detector `yolo26s.pt`. Fine-tuned detector `runs/detect/det_zoom/weights/best.pt`
   is NOT switched on (finds more people, but no more falls and confuses lie-down with fall more often);
   test configs in `eval_results/det_ft/config_*.yaml` (assist variant = candidate).
@@ -24,7 +26,9 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
 - Outputs: `results/<name>_fall.mp4`, `_events.csv`, `_checks.csv` (box in source px, `src_w/src_h`).
   `tools/operator_page.py` → `results/operator.html` (operator screen); a copy with 2 clips is in `demo/operator/`.
 - `web/app.py` — Flask web demo (upload a video, see alarms); calls the same `process_video()`.
-  `site/` — public site (Cloudflare Pages). `docs/infomatrix/` — Infomatrix PDF (built from the HTML with Chrome headless
+  `site/` — public English site, copied from https://qyraneye.space on 18 Dec 2026 (Yertugan's version; the old Russian
+  page is in git history). Pushes to `main` deploy `site/` to the Cloudflare Pages project `conrad-qyraneye` (*.pages.dev);
+  the domain qyraneye.space is a separate direct-upload Pages project, `qyraneye-site`, so after changing `site/` re-upload it there too: `npx wrangler pages deploy site --project-name qyraneye-site --branch main`. `docs/infomatrix/` — Infomatrix PDF (built from the HTML with Chrome headless
   `--print-to-pdf --no-pdf-header-footer`; 10 pages: cover, 7 counted, 2 appendix pages; Appendix C = Rule 11.4,
   shown at Venture Startup Battle 2026) and `submission.md` (form texts).
 - Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history. Infomatrix doc
