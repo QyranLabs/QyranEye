@@ -28,7 +28,7 @@ This file is also read by Claude Desktop (chat, no shell): keep it the single up
 - `web/app.py` — Flask web demo (upload a video, see alarms); calls the same `process_video()`.
   `site/` — public English site, copied from https://qyraneye.space on 18 Dec 2026 (Yertugan's version; the old Russian
   page is in git history). Pushes to `main` deploy `site/` to the Cloudflare Pages project `conrad-qyraneye` (*.pages.dev);
-  the domain qyraneye.space is served by a separate upload, so after changing `site/` re-upload it there too. `docs/infomatrix/` — Infomatrix PDF (built from the HTML with Chrome headless
+  the domain qyraneye.space is a separate direct-upload Pages project, `qyraneye-site`, so after changing `site/` re-upload it there too: `npx wrangler pages deploy site --project-name qyraneye-site --branch main`. `docs/infomatrix/` — Infomatrix PDF (built from the HTML with Chrome headless
   `--print-to-pdf --no-pdf-header-footer`; 10 pages: cover, 7 counted, 2 appendix pages; Appendix C = Rule 11.4,
   shown at Venture Startup Battle 2026) and `submission.md` (form texts).
 - Pose neural net (classifier/hybrid) was removed Dec 2026 (lost to geometry); it's in git history. Infomatrix doc
